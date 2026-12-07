@@ -18,14 +18,14 @@
                 background-color: #7e7dfb;
                 color: white;
                 transform: translateY(-3px);
-                box-shadow: 0 12px 24px rgba(0, 0, 0, 0.25); 
+                box-shadow: 0 12px 24px rgba(0, 0, 0, 0.25);
             }
 
             .btn-back:active, .btn-reset:hover {
                 color: white;
-                background-color: #6b6bfa !important; 
-                transform: translateY( 3px); 
-                box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2); 
+                background-color: #6b6bfa !important;
+                transform: translateY( 3px);
+                box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
             }
 
             .btn-reset {
@@ -56,7 +56,8 @@
                                     {{ session('success') }}
                                     <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                                 </div>
-                            @endif   
+                            @endif
+                            <div class="table-responsive">
                             <table class="table table-bordered table-striped">
                                 <thead>
                                     <tr>
@@ -87,6 +88,7 @@
                                     <!-- Add more rows here -->
                                 </tbody>
                             </table>
+                            </div>
                         </div>
                     </div>
                     <div class="d-flex justify-content mt-3 mb-2">

@@ -118,4 +118,91 @@ class User extends Authenticatable
     {
         return $this->hasMany(Monitoring::class, 'guru_id');
     }
+
+    /**
+     * Memeriksa apakah data pribadi siswa sudah terisi lengkap di database.
+     */
+    public function isDataPribadiLengkap(): bool
+    {
+        $data = $this->dataPribadi;
+        if (!$data) {
+            return false;
+        }
+
+        // Field wajib berdasarkan validasi DataPribadiController::store()
+        $requiredFields = [
+            'alamat_siswa',
+            'no_hp',
+            'jk',
+            'agama',
+            'tempat_lhr',
+            'name_ayh',
+            'nik_ayh',
+            'tempat_lhr_ayh',
+            'name_ibu',
+            'nik_ibu',
+            'tempat_lhr_ibu',
+            'no_tlp',
+        ];
+
+        foreach ($requiredFields as $field) {
+            $val = $data->{$field};
+            if (is_null($val) || trim((string)$val) === '') {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Mendapatkan daftar label field data pribadi yang belum lengkap.
+     */
+    public function getMissingDataPribadiFields(): array
+    {
+        $data = $this->dataPribadi;
+        if (!$data) {
+            return ['Data Diri & Orang Tua'];
+        }
+
+        $fieldLabels = [
+            'alamat_siswa' => 'Alamat',
+            'no_hp' => 'No. HP Siswa',
+            'jk' => 'Jenis Kelamin',
+            'agama' => 'Agama',
+            'tempat_lhr' => 'Tempat Lahir Siswa',
+            'name_ayh' => 'Nama Ayah',
+            'nik_ayh' => 'NIK Ayah',
+            'tempat_lhr_ayh' => 'Tempat Lahir Ayah',
+            'name_ibu' => 'Nama Ibu',
+            'nik_ibu' => 'NIK Ibu',
+            'tempat_lhr_ibu' => 'Tempat Lahir Ibu',
+            'no_tlp' => 'No. Telepon Orang Tua',
+        ];
+
+        $missing = [];
+        foreach ($fieldLabels as $field => $label) {
+            $val = $data->{$field};
+            if (is_null($val) || trim((string)$val) === '') {
+                $missing[] = $label;
+            }
+        }
+
+        return $missing;
+    }
+
+        /**
+     * Mendapatkan sapaan berdasarkan jenis kelamin pengguna.
+     */
+    public function sapaan(): string
+    {
+        $jenisKelamin = $this->guru?->jenis_kelamin
+            ?? $this->kependik?->jenis_kelamin;
+
+        return match ($jenisKelamin) {
+            'Laki-laki' => 'Bapak',
+            'Perempuan' => 'Ibu',
+            default => '',
+        };
+    }
 }

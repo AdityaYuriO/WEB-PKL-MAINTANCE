@@ -28,7 +28,9 @@ class SuratPengantarPklController extends Controller
             });
         }
 
+
         $idukas = $query->paginate(10)->appends(['search' => $request->search]);
+
 
         return view('persuratan.surat_pengantar_pkl.index', compact('idukas'));
     }
@@ -40,6 +42,7 @@ class SuratPengantarPklController extends Controller
     {
         $iduka = Iduka::findOrFail($id);
         $siswa = User::with(['kelas.konke'])
+            ->where('status', 'aktif')
             ->where('role', 'siswa')
             ->where('iduka_id', $iduka->id)
             ->get();

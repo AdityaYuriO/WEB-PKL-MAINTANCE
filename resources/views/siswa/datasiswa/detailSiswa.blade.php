@@ -84,7 +84,7 @@
                                         {{ session('success') }}
                                         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                                     </div>
-                                @endif   
+                                @endif
                                 <div class="card-header d-flex justify-content-between align-items-center">
                                     <ul class="nav nav-tabs card-header-tabs" id="myTab" role="tablist">
                                         <li class="nav-item">
@@ -128,6 +128,7 @@
                                         <div class="tab-pane fade show active" id="dataPribadi" role="tabpanel">
                                             <h3>Data Pribadi</h3>
 
+                                            <div class="table-responsive">
                                             <table class="table table-striped">
                                                 <tr>
                                                     <td>Nama Siswa</td>
@@ -142,7 +143,7 @@
                                                 <tr>
                                                     <td>Kelas</td>
                                                     <td>:</td>
-                                                    <td>{{ $siswa->kelas->kelas ?? '-'}} {{ optional($siswa->kelas)->name_kelas ?? '-' }}</td>
+                                                    <td>{{ optional($siswa->kelas)->name_kelas ?? '-' }}</td>
                                                 </tr>
                                                 <tr>
                                                     <td>Konsentrasi Keahlian</td>
@@ -187,7 +188,7 @@
                                                     <td>{{ $siswa->email }}</td>
                                                 </tr>
 
-                            
+
                                                 <tr>
                                                     <td>Password</td>
                                                     <td>:</td>
@@ -195,12 +196,14 @@
                                                 </tr>
 
                                             </table>
+                                            </div>
                                         </div>
 
                                         <div class="tab-pane fade" id="dataOrangTua" role="tabpanel">
                                             <h3>Data Orang Tua</h3>
                                             <h5>Data Ayah</h5>
                                             @if ($siswa->dataPribadi)
+                                                <div class="table-responsive">
                                                 <table class="table table-striped">
                                                     <tr>
                                                         <td>Nama Ayah</td>
@@ -228,6 +231,8 @@
                                                         <td>{{ $siswa->dataPribadi->pekerjaan_ayh ?? '-' }}</td>
                                                     </tr>
                                                 </table>
+                                                </div>
+                                                <div class="table-responsive">
                                                 <table class="table table-striped"><br>
                                                     <h5>Data Ibu</h5>
 
@@ -257,6 +262,8 @@
                                                         <td>{{ $siswa->dataPribadi->pekerjaan_ibu ?? '-' }}</td>
                                                     </tr>
                                                 </table>
+                                                </div>
+                                                <div class="table-responsive">
                                                 <table class="table table-striped"><br>
                                                     <h5>Kontak Orang Tua</h5>
                                                     <tr>
@@ -271,13 +278,14 @@
                                                     </tr>
 
                                                 </table>
+                                                </div>
                                             @else
                                                 <p><em>Data pribadi belum diisi oleh siswa.</em></p>
                                             @endif
                                         </div>
                                     </div>
                                     <div class="d-flex justify-content mt-3 mb-2">
-                                       
+
                                          @if (auth()->user()->role == 'kaprog')
                                                            <a href="{{ route('kaprog.siswa.index') }}" class="btn btn-back shadow-sm">
                                             Kembali
@@ -335,7 +343,7 @@
                                 @endforeach
                             </select>
                         </div>
-                       
+
                         <div class="mb-3">
                             <label class="form-label"> Konsentrasi Keahlian</label>
                             <select class="form-control" name="konke_id" required>
@@ -348,7 +356,7 @@
                             </select>
                         </div>
 
-                     
+
                         <div class="mb-3">
                             <label class="form-label">Alamat</label>
                             <input type="text" class="form-control" name="alamat" value="{{ optional($siswa->dataPribadi)->alamat_siswa }}" required>
@@ -380,13 +388,13 @@
                                 <option value="Lainnya" {{ !in_array(optional($siswa->dataPribadi)->agama, ['Islam', 'Kristen Protestan', 'Kristen Katolik', 'Hindu', 'Buddha', 'Konghucu']) && optional($siswa->dataPribadi)->agama ? 'selected' : '' }}>Lainnya</option>
                             </select>
                         </div>
-                        
+
                         <div class="mb-3" id="agama-lainnya-container" style="display: none;">
                             <label class="form-label">Agama Lainnya</label>
-                            <input type="text" class="form-control" name="agama_lainnya" id="agama-lainnya-input" 
+                            <input type="text" class="form-control" name="agama_lainnya" id="agama-lainnya-input"
                                    value="{{ !in_array(optional($siswa->dataPribadi)->agama, ['Islam', 'Kristen Protestan', 'Kristen Katolik', 'Hindu', 'Buddha', 'Konghucu']) ? optional($siswa->dataPribadi)->agama : '' }}">
                         </div>
-                        
+
                         <div class="mb-3">
                             <label class="form-label">Tampat Lahir</label>
                             <input type="text" class="form-control" name="tempat_lhr" value="{{ optional($siswa->dataPribadi)->tempat_lhr }}" required>
@@ -488,8 +496,8 @@
                         <input type="text" class="form-control" name="pekerjaan_ibu"
                             value="{{ optional($siswa->dataPribadi)->pekerjaan_ibu }}" required>
                     </div>
-                   
-                  
+
+
                     <div class="mb-3">
                         <label class="form-label">Email</label>
                         <input type="text" class="form-control" name="email_ortu"
@@ -519,17 +527,17 @@
             const inputLainnya = document.getElementById('agama-lainnya-input');
             const containerLainnya = document.getElementById('agama-lainnya-container');
             const form = selectAgama.closest('form');
-        
+
             // Fungsi untuk menampilkan/menyembunyikan input lainnya
             function toggleLainnya() {
                 if (selectAgama.value === 'Lainnya') {
                     containerLainnya.style.display = 'block';
                     inputLainnya.required = true;
-                    
+
                     // Jika ada nilai sebelumnya yang bukan agama standar, set ke input lainnya
                     const currentAgama = "{{ optional($siswa->dataPribadi)->agama }}";
                     const agamaStandar = ['Islam', 'Kristen Protestan', 'Kristen Katolik', 'Hindu', 'Buddha', 'Konghucu'];
-                    
+
                     if (currentAgama && !agamaStandar.includes(currentAgama)) {
                         inputLainnya.value = currentAgama;
                     }
@@ -538,13 +546,13 @@
                     inputLainnya.required = false;
                 }
             }
-        
+
             // Set initial state
             toggleLainnya();
-        
+
             // Change listener
             selectAgama.addEventListener('change', toggleLainnya);
-        
+
             // Before submit, replace 'agama' value if needed
             form.addEventListener('submit', function (e) {
                 if (selectAgama.value === 'Lainnya' && inputLainnya.value.trim() !== '') {
@@ -554,7 +562,7 @@
                     hiddenInput.name = 'agama';
                     hiddenInput.value = inputLainnya.value.trim();
                     form.appendChild(hiddenInput);
-                    
+
                     // Nonaktifkan select agar tidak ikut terkirim
                     selectAgama.disabled = true;
                 }

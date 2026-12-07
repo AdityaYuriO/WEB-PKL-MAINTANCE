@@ -29,7 +29,11 @@ class LaporanIdukaAllExport implements FromArray, ShouldAutoSize, WithStyles, Wi
         // Header tabel
         $data[] = ['No', 'Nama Siswa', 'Kelas', 'Nama IDUKA', 'Kota/Kab'];
 
-        $idukas = Iduka::with(['siswa.kelas'])->orderBy('nama')->get();
+        $idukas = Iduka::with(['siswa' => function ($query) {
+                $query->where('status', 'aktif'); // Hanya ambil siswa yang statusnya aktif
+            }, 'siswa.kelas'])
+            ->orderBy('nama')
+            ->get();
 
         $no = 1;
         foreach ($idukas as $iduka) {

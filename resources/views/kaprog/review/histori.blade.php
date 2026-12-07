@@ -45,7 +45,7 @@
                                             <th>Kelas</th>
                                             <th>Status</th>
                                             <th>Tanggal Update</th>
-                                           
+
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -53,7 +53,7 @@
                                         <tr>
                                             <td>{{ $index + 1 }}</td>
                                             <td>{{ $pengajuan->siswa->name }}</td>
-                                            <td>{{ $pengajuan->siswa->kelas->kelas }} {{ $pengajuan->siswa->kelas->name_kelas }}</td>
+                                            <td>{{ $pengajuan->siswa->kelas->name_kelas }}</td>
                                             <td>
                                                 @if($pengajuan->status == 'diterima')
                                                 <span class="badge bg-success">Diterima</span>
@@ -64,7 +64,7 @@
                                                 @endif
                                             </td>
                                             <td>{{ optional($pengajuan->updated_at)->format('d M Y H:i') ?? '-' }}</td>
-                                            
+
                                         </tr>
                                         @endforeach
                                     </tbody>

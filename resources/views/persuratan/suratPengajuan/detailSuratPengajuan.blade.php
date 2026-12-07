@@ -123,7 +123,7 @@
                                     <tr>
                                         <td>Kelas</td>
                                         <td>:</td>
-                                        <td>{{ $pengajuan->dataPribadi->kelas->kelas ?? 'Tidak ada data' }} {{ $pengajuan->dataPribadi->kelas->name_kelas ?? 'Tidak ada data' }}</td>
+                                        <td> {{ $pengajuan->dataPribadi->kelas->name_kelas ?? 'Tidak ada data' }}</td>
                                     </tr>
                                     <tr>
                                         <td>Jurusan</td>
@@ -228,7 +228,7 @@
                                 <a href="{{ route('persuratan.download', $pengajuan->id) }}" class="btn btn-danger">
                                     <i class="bi bi-filetype-pdf"></i><span class="d-none d-sm-inline">Download PDF
                                 </a>
-                               
+
 
                             </div>
                         </div>

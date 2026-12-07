@@ -74,9 +74,9 @@
         </div>
 
         {{-- Filter --}}
-        <div class="card border-0 shadow-sm mb-4">
+        <div class="card border-0 shadow-sm mb-4" id="progres-filter">
             <div class="card-body">
-                <form method="GET" action="{{ route('progres.siswa.index') }}">
+                <form method="GET" action="{{ route('progres.siswa.index') }}#progres-filter">
                     <div class="row g-3 align-items-end">
                         <div class="col-md-4">
                             <input type="text" name="nama_iduka" value="{{ request('nama_iduka') }}" class="form-control"
@@ -100,7 +100,7 @@
             <div class="card-header bg-transparent border-0">
                 <div class="row align-items-center">
                     <div class="col-md-6">
-                        <h5 class="card-title fw-bold mb-0">????? Daftar Siswa</h5>
+                        <h5 class="card-title fw-bold mb-0">Daftar Siswa</h5>
                     </div>
                     <div class="col-md-6 text-md-end mt-3 mt-md-0">
                         <a href="{{ route('progres.siswa.export') }}{{ request()->getQueryString() ? '?' . request()->getQueryString() : '' }}"
@@ -132,7 +132,7 @@
                                 <tr>
                                     <td class="px-4">{{ $siswa->firstItem() + $index }}</td>
                                     <td>{{ $row->nama_siswa }}</td>
-                                    <td>{{ $row->kelas }}</td>
+                                    <td>{{ $row->name_kelas }}</td>
                                     <td>{{ $row->jurusan }}</td>
                                     <td>{{ $row->nama_iduka ?? '-' }}</td>
                                     <td class="text-center">

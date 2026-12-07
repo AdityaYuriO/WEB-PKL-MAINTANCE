@@ -9,27 +9,44 @@ use Illuminate\Http\Request;
 
 class KelasController extends Controller
 {
-    public function index(Request $request)
-    {
-        $query = Kelas::query();
     
-        // Filter berdasarkan kelas (X, XI, XII)
-        if ($request->filled('kelas')) {
-            $query->where('kelas', $request->kelas);
-        }
-    
-        // Filter berdasarkan konsentrasi keahlian
-        if ($request->filled('konsentrasi')) {
-            $query->whereHas('konke', function ($q) use ($request) {
-                $q->where('name_konke', 'like', '%' . $request->konsentrasi . '%');
-            });
-        }
-    
-        $kelas = $query->orderBy('created_at', 'desc')->paginate(10);
-        $konke = Konke::all();
-    
-        return view('data.kelas.dataKelas', compact('kelas', 'konke'));
+public function index(Request $request)
+{
+    $query = Kelas::query();
+
+    // Filter berdasarkan kelas (X, XI, XII)
+    if ($request->filled('kelas')) {
+        $query->where('kelas', $request->kelas);
     }
+
+    // Filter berdasarkan konsentrasi keahlian
+    if ($request->filled('konke_id')) {
+        $query->where('konke_id', $request->konke_id);
+    }
+
+    // Filter berdasarkan nama kelas
+    if ($request->filled('name_kelas')) {
+        $query->where('name_kelas', $request->name_kelas);
+    }
+
+    $kelas = $query->orderBy('created_at', 'desc')->paginate(10);
+    $konke = Konke::all();
+
+    // Mengelompokkan nama kelas berdasarkan ID konsentrasi keahlian
+    $kelasByKonkeId = Kelas::select('konke_id', 'name_kelas')
+        ->distinct()
+        ->get()
+        ->groupBy('konke_id')
+        ->map(function ($items) {
+            return $items->pluck('name_kelas')->values();
+        });
+
+    return view('data.kelas.dataKelas', compact(
+        'kelas',
+        'konke',
+        'kelasByKonkeId'
+    ));
+}
     
 
     public function store(Request $request)

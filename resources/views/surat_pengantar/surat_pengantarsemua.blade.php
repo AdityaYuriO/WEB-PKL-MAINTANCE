@@ -197,7 +197,7 @@
     </table>
     <br>
 
-    <p style="margin-bottom:20px; font-size: 14px; text-align: justify; line-height: 1.5;">Sehubungan dengan pelaksanaan kegiatan Praktik Kerja Lapangan (PKL), dengan ini kami bermaksud mengajukan Permohonan Praktik Kerja Lapangan (PKL) yang akan dimulai pada tanggal <b>13 Oktober 2025 sampai dengan 14 Februari 2026</b> di Perusahaan/ Instansi Bapak/Ibu bagi peserta didik SMKN 1 Kawali atas nama:</p>
+    <p style="margin-bottom:20px; font-size: 14px; text-align: justify; line-height: 1.5;">Sehubungan dengan pelaksanaan kegiatan Praktik Kerja Lapangan (PKL), dengan ini kami bermaksud mengajukan Permohonan Praktik Kerja Lapangan (PKL) yang akan dimulai pada tanggal <b>1 November 2026 sampai dengan 28 Februari 2027</b> di Perusahaan/ Instansi Bapak/Ibu bagi peserta didik SMKN 1 Kawali atas nama:</p>
 
 
     <table border="1" cellspacing="0" cellpadding="5" style="border-collapse: collapse; width: 100%; font-size: 14px;">
@@ -224,15 +224,15 @@
 
     <p style="margin-bottom:20px; font-size: 14px; text-align: justify; line-height: 1.5;">
         <!-- {{ $suratPengantar->deskripsi ?? '-' }} -->
-        Tanpa mengurangi rasa hormat,  kami berharap Bapak/Ibu pimpinan dapat memfasilitasi kegiatan PKL ini. Adapun untuk keputusannya dapat diinformasikan sesuai dengan format yang telah kami lampirkan dan dapat dikirimkan melalui <i>WhatsApp</i> ke nomor xxxx-xxxx-xxxx atas nama xxxxxxxxxx dan/ atau ke nomor 0813-2034-3842 atas nama MUHAMAD GOJALI, S.Pd. <br>
+        Tanpa mengurangi rasa hormat, kami berharap Bapak/ Ibu Pimpinan dapat memfasilitasi kegiatan PKL ini. Adapun untuk keputusannya dapat diinformasikan sesuai dengan format yang telah kami lampirkan serta dapat diserahkan kepada murid langsung dan/ atau dikirmkan melalui WhatsApp ke nomor xxxx-xxxx-xxxx atas nama xxxxxxxxxxxx dan/ atau ke nomor 0813-2034-3842 atas nama MUHAMAD GOJALI, S.Pd. <br>
         Atas perhatian dan kerjasamanya kami ucapkan terima kasih.
     </p>
     <br><br>
 
     <div class="mt-4" style="max-width: 320px; margin-left: auto; margin-right: 40px; text-align: center;">
-        <p class="fw-bold mb-1" style="font-size: 12px;">Plh. KEPALA SMK NEGERI 1 KAWALI</p>
+        <p class="fw-bold mb-1" style="font-size: 12px;"></p>
         <div class="border rounded p-3" style="padding: 0;">
-            <img src="data:image/png;base64,{{ base64_encode(file_get_contents(public_path('images/ttd_kepsek.png'))) }}"
+            <img src="data:image/png;base64,{{ base64_encode(file_get_contents(public_path('images/tte_kepsek.jpg'))) }}"
                 alt="Tanda Tangan Waka Kurikulum"
                 class="img-fluid"
                 style="max-height: 160px; object-fit: contain; display: block; margin: 0 auto;" />

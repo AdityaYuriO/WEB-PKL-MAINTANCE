@@ -31,4 +31,10 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    'ratehub' => [
+        'base_url' => rtrim((string) env('RATEHUB_BASE_URL', env('RATEHUB_API_URL', '')), '/'),
+        'source' => env('RATEHUB_SOURCE', env('RATEHUB_CLIENT_ID', 'webpkl')),
+        'api_secret' => env('RATEHUB_API_SECRET') ?: env('RATEHUB_WEBPKL_API_SECRET'),
+    ],
+
 ];

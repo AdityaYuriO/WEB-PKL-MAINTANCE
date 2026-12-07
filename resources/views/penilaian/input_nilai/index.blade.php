@@ -1,84 +1,709 @@
-﻿@extends('layout.main')
+@extends('layout.main')
 
 @section('content')
-<div class="container-fluid px-4 py-4">
+<style>
+#penilaianPage {
+    --pn-bg: #ffffff;
+    --pn-surface: #f8fafc;
+    --pn-border: #e2e8f0;
+    --pn-border-strong: #cbd5e1;
+    --pn-text: #0f172a;
+    --pn-body: #334155;
+    --pn-muted: #64748b;
+    --pn-primary: #2563eb;
+    --pn-primary-hover: #1d4ed8;
+    --pn-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    max-width: 1120px;
+    margin-left: auto;
+    margin-right: auto;
+    overflow-x: clip;
+}
 
-    {{-- ===== ALERT SUKSES ===== --}}
+/* ---- Alerts ---- */
+#penilaianPage .pn-alert {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 12px 15px;
+    border-radius: 12px;
+    border: 1px solid;
+    margin-bottom: 16px;
+    font-size: 13.5px;
+    transition: opacity 0.2s ease;
+}
+#penilaianPage .pn-alert-success {
+    background: #f0fdf4;
+    border-color: #bbf7d0;
+    color: #15803d;
+}
+#penilaianPage .pn-alert-error {
+    background: #fef2f2;
+    border-color: #fecaca;
+    color: #b91c1c;
+}
+#penilaianPage .pn-alert-body {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+#penilaianPage .pn-alert-close {
+    background: transparent;
+    border: none;
+    color: inherit;
+    opacity: 0.65;
+    font-size: 18px;
+    line-height: 1;
+    padding: 2px 6px;
+    cursor: pointer;
+}
+#penilaianPage .pn-alert-close:hover {
+    opacity: 1;
+}
+
+/* ---- Header ---- */
+#penilaianPage .pn-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    padding: 16px 20px;
+    margin-bottom: 16px;
+    background: var(--pn-bg);
+    border: 1px solid var(--pn-border);
+    border-radius: 12px;
+    box-shadow: var(--pn-shadow);
+}
+#penilaianPage .pn-header-left {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    min-width: 0;
+}
+#penilaianPage .pn-icon-box {
+    width: 42px;
+    height: 42px;
+    border-radius: 10px;
+    background: #eff6ff;
+    border: 1px solid #dbeafe;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+#penilaianPage .pn-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--pn-text);
+    margin: 0;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+}
+#penilaianPage .pn-sub {
+    font-size: 13px;
+    color: var(--pn-muted);
+    margin: 2px 0 0;
+}
+#penilaianPage .pn-header-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 11px;
+    border-radius: 9999px;
+    background: var(--pn-surface);
+    border: 1px solid var(--pn-border);
+    color: var(--pn-body);
+    font-size: 12px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+}
+
+/* ---- Shadcn Surface Card ---- */
+#penilaianPage .pn-card {
+    background: var(--pn-bg);
+    border: 1px solid var(--pn-border);
+    border-radius: 12px;
+    box-shadow: var(--pn-shadow);
+    margin-bottom: 16px;
+    overflow: hidden;
+}
+#penilaianPage .pn-card-header {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--pn-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+#penilaianPage .pn-card-title {
+    font-size: 14.5px;
+    font-weight: 600;
+    color: var(--pn-text);
+    margin: 0;
+    line-height: 1.3;
+}
+#penilaianPage .pn-card-desc {
+    font-size: 12.5px;
+    color: var(--pn-muted);
+    margin: 2px 0 0;
+}
+#penilaianPage .pn-card-body {
+    padding: 18px 20px;
+}
+#penilaianPage .pn-card-footer {
+    padding: 14px 20px;
+    background: var(--pn-surface);
+    border-top: 1px solid var(--pn-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+/* ---- Form Controls (Shadcn Style) ---- */
+#penilaianPage .pn-label {
+    display: block;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--pn-text);
+    margin-bottom: 6px;
+}
+#penilaianPage .pn-label-opt {
+    color: var(--pn-muted);
+    font-weight: 400;
+    margin-left: 3px;
+}
+#penilaianPage .pn-input,
+#penilaianPage .pn-select {
+    width: 100%;
+    height: 38px;
+    padding: 0 11px;
+    border: 1px solid var(--pn-border-strong);
+    border-radius: 8px;
+    background-color: #ffffff;
+    font-size: 13.5px;
+    color: var(--pn-text);
+    line-height: 1.4;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+#penilaianPage .pn-select {
+    padding-right: 30px;
+    cursor: pointer;
+}
+#penilaianPage .pn-input::placeholder {
+    color: #94a3b8;
+}
+#penilaianPage .pn-input:focus,
+#penilaianPage .pn-select:focus {
+    outline: none;
+    border-color: var(--pn-primary);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+#penilaianPage .pn-input[type="number"] {
+    font-variant-numeric: tabular-nums;
+}
+
+/* ---- Selected Student Grid & Read-only Pill ---- */
+#penilaianPage .pn-student-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: 14px;
+    align-items: end;
+}
+#penilaianPage .pn-student-summary {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-height: 38px;
+    padding: 7px 12px;
+    border-radius: 8px;
+    background: var(--pn-surface);
+    border: 1px solid var(--pn-border);
+}
+#penilaianPage .pn-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 9999px;
+    background: #eff6ff;
+    border: 1px solid #dbeafe;
+    color: #1d4ed8;
+    font-size: 13px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+#penilaianPage .pn-student-name {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--pn-text);
+    line-height: 1.3;
+    word-break: break-word;
+}
+#penilaianPage .pn-student-status {
+    font-size: 11.5px;
+    color: #1d4ed8;
+    font-weight: 500;
+}
+
+/* ---- Toolbar Helper in TP Card ---- */
+#penilaianPage .pn-tp-toolbar-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+#penilaianPage .pn-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 9px;
+    border-radius: 9999px;
+    font-size: 11.5px;
+    font-weight: 600;
+    border: 1px solid;
+    white-space: nowrap;
+}
+#penilaianPage .pn-badge-blue {
+    background: #eff6ff;
+    border-color: #dbeafe;
+    color: #1d4ed8;
+}
+#penilaianPage .pn-badge-green {
+    background: #f0fdf4;
+    border-color: #bbf7d0;
+    color: #15803d;
+}
+#penilaianPage .pn-badge-amber {
+    background: #fffbeb;
+    border-color: #fde68a;
+    color: #b45309;
+}
+#penilaianPage .pn-bulk-select {
+    height: 32px;
+    padding: 0 26px 0 10px;
+    border: 1px solid var(--pn-border-strong);
+    border-radius: 7px;
+    background: #ffffff;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--pn-body);
+    cursor: pointer;
+}
+#penilaianPage .pn-bulk-select:focus {
+    outline: none;
+    border-color: var(--pn-primary);
+}
+
+/* ---- Grouped Tujuan Pembelajaran & Indikator Section ---- */
+#penilaianPage .pn-tp-section {
+    border-bottom: 1px solid var(--pn-border);
+    padding: 18px 20px;
+}
+#penilaianPage .pn-tp-section:last-child {
+    border-bottom: none;
+}
+#penilaianPage .pn-tp-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 14px;
+}
+#penilaianPage .pn-tp-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 26px;
+    height: 26px;
+    padding: 0 6px;
+    border-radius: 6px;
+    background: #eff6ff;
+    border: 1px solid #dbeafe;
+    color: #1d4ed8;
+    font-size: 12px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+}
+#penilaianPage .pn-tp-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--pn-text);
+    line-height: 1.45;
+    margin: 2px 0 0;
+}
+#penilaianPage .pn-tp-fields {
+    display: grid;
+    grid-template-columns: 210px 130px minmax(0, 1fr);
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+/* ---- Indikator List inside TP ---- */
+#penilaianPage .pn-ind-box {
+    border: 1px solid var(--pn-border);
+    border-radius: 10px;
+    background: var(--pn-surface);
+    overflow: hidden;
+}
+#penilaianPage .pn-ind-box-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 170px;
+    gap: 12px;
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--pn-border);
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--pn-muted);
+}
+#penilaianPage .pn-ind-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 170px;
+    gap: 12px;
+    align-items: center;
+    padding: 10px 14px;
+    background: #ffffff;
+    border-bottom: 1px solid #f1f5f9;
+}
+#penilaianPage .pn-ind-row:last-child {
+    border-bottom: none;
+}
+#penilaianPage .pn-ind-label-wrap {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+}
+#penilaianPage .pn-ind-code {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--pn-muted);
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+}
+#penilaianPage .pn-ind-text {
+    font-size: 13px;
+    color: var(--pn-body);
+    line-height: 1.45;
+}
+#penilaianPage .pn-ind-mobile-lbl {
+    display: none;
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--pn-muted);
+    margin-bottom: 4px;
+}
+#penilaianPage .pn-ind-control .pn-select {
+    height: 34px;
+    font-size: 13px;
+}
+
+/* ---- Buttons ---- */
+#penilaianPage .pn-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 38px;
+    padding: 0 18px;
+    border-radius: 8px;
+    background: var(--pn-primary);
+    border: 1px solid var(--pn-primary);
+    color: #ffffff;
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+    -webkit-tap-highlight-color: transparent;
+}
+#penilaianPage .pn-btn-primary:hover:not(:disabled) {
+    background: var(--pn-primary-hover);
+    border-color: var(--pn-primary-hover);
+}
+#penilaianPage .pn-btn-primary:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
+/* ---- Loading & Empty States ---- */
+#penilaianPage .pn-state-box {
+    padding: 40px 20px;
+    text-align: center;
+    color: var(--pn-muted);
+    font-size: 13.5px;
+}
+#penilaianPage .pn-spinner {
+    width: 30px;
+    height: 30px;
+    border: 2.5px solid #e2e8f0;
+    border-top-color: var(--pn-primary);
+    border-radius: 50%;
+    margin: 0 auto 10px;
+    animation: pnSpin 0.75s linear infinite;
+}
+@keyframes pnSpin {
+    to { transform: rotate(360deg); }
+}
+
+/* ---- Draft Penilaian: Desktop Table & Mobile Cards ---- */
+#penilaianPage .pn-draft-desktop {
+    display: none;
+}
+#penilaianPage .pn-draft-table-scroll {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+#penilaianPage .pn-draft-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+    margin: 0;
+}
+#penilaianPage .pn-draft-table thead th {
+    background: var(--pn-surface);
+    color: var(--pn-muted);
+    font-size: 11.5px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 11px 16px;
+    border-bottom: 1px solid var(--pn-border);
+    white-space: nowrap;
+}
+#penilaianPage .pn-draft-table tbody td {
+    padding: 12px 16px;
+    border-bottom: 1px solid #f1f5f9;
+    color: var(--pn-body);
+    vertical-align: middle;
+}
+#penilaianPage .pn-draft-table tbody tr:last-child td {
+    border-bottom: none;
+}
+#penilaianPage .pn-draft-avg {
+    font-size: 12px;
+    color: var(--pn-muted);
+    margin-top: 4px;
+    font-variant-numeric: tabular-nums;
+}
+#penilaianPage .pn-draft-mobile {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px;
+}
+#penilaianPage .pn-draft-card {
+    border: 1px solid var(--pn-border);
+    border-radius: 10px;
+    padding: 12px 13px;
+    background: #ffffff;
+}
+#penilaianPage .pn-draft-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid #f1f5f9;
+}
+#penilaianPage .pn-draft-party {
+    background: var(--pn-surface);
+    border: 1px solid var(--pn-border);
+    border-radius: 8px;
+    padding: 8px 10px;
+}
+#penilaianPage .pn-draft-party-lbl {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--pn-muted);
+    margin-bottom: 5px;
+}
+
+/* ---- Toast Container ---- */
+.pn-toast-wrap {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    z-index: 1080;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.pn-toast-item {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 11px 15px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 500;
+    min-width: 240px;
+    max-width: calc(100vw - 28px);
+    box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.16);
+    color: #ffffff;
+    transition: opacity 0.25s ease;
+}
+.pn-toast-success { background: #16a34a; }
+.pn-toast-error   { background: #dc2626; }
+
+/* ---- Responsive Breakpoints ---- */
+@media (min-width: 768px) {
+    #penilaianPage .pn-draft-desktop {
+        display: block;
+    }
+    #penilaianPage .pn-draft-mobile {
+        display: none;
+    }
+}
+
+@media (max-width: 991.98px) {
+    #penilaianPage .pn-tp-fields {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    #penilaianPage .pn-tp-field-desc {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 767.98px) {
+    #penilaianPage .pn-header {
+        padding: 14px 16px;
+    }
+    #penilaianPage .pn-card-header,
+    #penilaianPage .pn-card-body,
+    #penilaianPage .pn-card-footer {
+        padding: 14px 15px;
+    }
+    #penilaianPage .pn-student-grid {
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+    #penilaianPage .pn-tp-section {
+        padding: 15px;
+    }
+    #penilaianPage .pn-tp-fields {
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+    #penilaianPage .pn-ind-box-head {
+        display: none;
+    }
+    #penilaianPage .pn-ind-row {
+        grid-template-columns: 1fr;
+        gap: 8px;
+        padding: 11px 12px;
+    }
+    #penilaianPage .pn-ind-mobile-lbl {
+        display: block;
+    }
+    #penilaianPage .pn-card-footer {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    #penilaianPage .pn-btn-primary {
+        width: 100%;
+    }
+    #penilaianPage .pn-bulk-select {
+        width: 100%;
+    }
+    #penilaianPage .pn-tp-toolbar-right {
+        width: 100%;
+        justify-content: space-between;
+    }
+}
+
+@media (max-width: 1199.98px) {
+    #penilaianPage {
+        padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important;
+    }
+    .pn-toast-wrap {
+        top: 76px;
+        right: 14px;
+    }
+}
+</style>
+
+<div id="penilaianPage" class="container-xxl flex-grow-1 container-p-y">
+
+    {{-- ===== ALERTS ===== --}}
     @if(session('success'))
-    <div class="alert-custom alert-success-custom" id="alertSuccess">
-        <div class="alert-icon">
-            <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                    d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-            </svg>
-        </div>
-        <div class="alert-content"><strong>Berhasil!</strong> {{ session('success') }}</div>
-        <button class="alert-close" onclick="closeAlert('alertSuccess')">âœ•</button>
+    <div class="pn-alert pn-alert-success" id="alertSuccess" role="alert">
+        <i class="bi bi-check-circle-fill" style="font-size:16px;flex-shrink:0;" aria-hidden="true"></i>
+        <div class="pn-alert-body"><strong>Berhasil!</strong> {{ session('success') }}</div>
+        <button type="button" class="pn-alert-close" onclick="closeAlert('alertSuccess')" aria-label="Tutup">&times;</button>
     </div>
     @endif
 
     @if(session('error'))
-    <div class="alert-custom alert-error-custom" id="alertError">
-        <div class="alert-icon">
-            <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                    d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-            </svg>
+    <div class="pn-alert pn-alert-error" id="alertError" role="alert">
+        <i class="bi bi-exclamation-circle-fill" style="font-size:16px;flex-shrink:0;" aria-hidden="true"></i>
+        <div class="pn-alert-body"><strong>Gagal!</strong> {{ session('error') }}</div>
+        <button type="button" class="pn-alert-close" onclick="closeAlert('alertError')" aria-label="Tutup">&times;</button>
+    </div>
+    @endif
+
+    @if($errors->any())
+    <div class="pn-alert pn-alert-error" id="alertValidation" role="alert">
+        <i class="bi bi-exclamation-triangle-fill" style="font-size:16px;flex-shrink:0;" aria-hidden="true"></i>
+        <div class="pn-alert-body">
+            <strong>Periksa isian form:</strong> {{ $errors->first() }}
         </div>
-        <div class="alert-content"><strong>Gagal!</strong> {{ session('error') }}</div>
-        <button class="alert-close" onclick="closeAlert('alertError')">âœ•</button>
+        <button type="button" class="pn-alert-close" onclick="closeAlert('alertValidation')" aria-label="Tutup">&times;</button>
     </div>
     @endif
 
     {{-- ===== PAGE HEADER ===== --}}
-    <div class="page-header mb-4">
-        <div class="d-flex align-items-center gap-3">
-            <div class="header-icon">
-                <svg width="22" height="22" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
-                </svg>
+    <div class="pn-header">
+        <div class="pn-header-left">
+            <div class="pn-icon-box" aria-hidden="true">
+                <x-guru-icon-3d name="penilaian" size="26" />
             </div>
-            <div>
-                <h4 class="page-title mb-0">Input Penilaian Siswa</h4>
-                <p class="page-subtitle mb-0">Masukkan nilai berdasarkan indikator penilaian siswa</p>
+            <div style="min-width:0;">
+                <h4 class="pn-title">Input Penilaian Siswa</h4>
+                <p class="pn-sub">Penilaian capaian tujuan pembelajaran dan ketercapaian indikator PKL</p>
             </div>
         </div>
+        <span class="pn-header-meta">
+            <span>{{ $siswa->count() }} Siswa Siap Dinilai</span>
+        </span>
     </div>
 
     <form action="{{ route('penilaian.store') }}" method="POST" id="formPenilaian">
         @csrf
 
-        {{-- ===== CARD PILIH SISWA ===== --}}
-        <div class="card-modern mb-4">
-            <div class="card-modern-header">
-                <div class="d-flex align-items-center gap-2">
-                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
-                    </svg>
-                    <span>Pilih Siswa</span>
+        {{-- ===== SECTION 1: PILIH SISWA ===== --}}
+        <div class="pn-card">
+            <div class="pn-card-header">
+                <div>
+                    <h5 class="pn-card-title">Peserta PKL</h5>
+                    <p class="pn-card-desc">Pilih siswa untuk memuat aspek tujuan pembelajaran dan indikatornya</p>
                 </div>
             </div>
-            <div class="card-modern-body">
-                <div class="row align-items-end g-3">
-                    <div class="col-md-7">
-                        <label class="form-label-custom">Cari & Pilih Siswa</label>
-                        <select name="user_id" id="siswaSelect" class="form-select-custom" required>
+            <div class="pn-card-body">
+                <div class="pn-student-grid">
+                    <div>
+                        <label for="siswaSelect" class="pn-label">Nama Siswa</label>
+                        <select name="user_id" id="siswaSelect" class="pn-select" required>
                             <option value="">-- Pilih Siswa --</option>
                             @foreach ($siswa as $s)
-                                <option value="{{ $s->id }}">{{ $s->name }}</option>
+                                <option value="{{ $s->id }}" {{ (string) old('user_id') === (string) $s->id ? 'selected' : '' }}>
+                                    {{ $s->name }}
+                                </option>
                             @endforeach
                         </select>
                     </div>
-                    <div class="col-md-5">
-                        <div class="siswa-info-box" id="siswaInfoBox" style="display:none;">
-                            <div class="d-flex align-items-center gap-3">
-                                <div class="siswa-avatar" id="siswaAvatar">S</div>
-                                <div>
-                                    <div class="siswa-name" id="siswaName">-</div>
-                                    <div class="siswa-badge">âœ“ Siswa Terpilih</div>
-                                </div>
+
+                    <div id="siswaInfoBox" style="display:none;">
+                        <span class="pn-label">Peserta Terpilih</span>
+                        <div class="pn-student-summary">
+                            <span class="pn-avatar" id="siswaAvatar">S</span>
+                            <div style="min-width:0;">
+                                <div class="pn-student-name" id="siswaName">-</div>
+                                <div class="pn-student-status">Aktif pada form penilaian</div>
                             </div>
                         </div>
                     </div>
@@ -86,119 +711,96 @@
             </div>
         </div>
 
-        {{-- ===== LOADING SPINNER ===== --}}
-        <div id="loadingSpinner" style="display:none;" class="text-center py-5">
-            <div class="spinner-modern"></div>
-            <p class="mt-3 text-muted small">Memuat data indikator...</p>
+        {{-- ===== LOADING STATE ===== --}}
+        <div id="loadingSpinner" class="pn-card pn-state-box" style="display:none;">
+            <div class="pn-spinner" role="status" aria-hidden="true"></div>
+            <div>Memuat daftar tujuan pembelajaran dan indikator...</div>
         </div>
 
-        {{-- ===== TABEL INDIKATOR ===== --}}
+        {{-- ===== SECTION 2: ASPEK & INDIKATOR PENILAIAN ===== --}}
         <div id="tabelIndikator" style="display:none;">
-            <div class="card-modern">
-                <div class="card-modern-header">
-                    <div class="d-flex align-items-center justify-content-between">
-                        <div class="d-flex align-items-center gap-2">
-                            <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7"/>
-                            </svg>
-                            <span>Tabel Indikator Penilaian</span>
-                        </div>
-                        <span class="badge-count" id="badgeJumlah">0 Indikator</span>
+            <div class="pn-card">
+                <div class="pn-card-header">
+                    <div>
+                        <h5 class="pn-card-title">Aspek &amp; Indikator Penilaian</h5>
+                        <p class="pn-card-desc">Tentukan penilai, skor (0–100), catatan opsional, dan status ketercapaian indikator</p>
+                    </div>
+                    <div class="pn-tp-toolbar-right">
+                        <select id="bulkJenisSelect" class="pn-bulk-select" aria-label="Terapkan jenis penilai untuk semua aspek">
+                            <option value="">Terapkan penilai semua...</option>
+                            <option value="guru_pembimbing">Semua: Guru Pembimbing</option>
+                            <option value="instruktur_iduka">Semua: Instruktur IDUKA</option>
+                        </select>
+                        <span class="pn-badge pn-badge-blue" id="badgeJumlah">0 Indikator</span>
                     </div>
                 </div>
 
-                <div class="card-modern-body p-0">
-                    <div class="table-responsive text-nowrap">
-                        <table class="table-modern">
-                            <thead>
-                                <tr>
-                                    <th style="width:4%">No</th>
-                                    <th style="width:24%">Tujuan Pembelajaran / Indikator</th>
-                                    <th style="width:13%">Ketercapaian</th>
-                                    <th style="width:14%">Jenis Penilaian</th>
-                                    <th style="width:10%">Nilai</th>
-                                    <th style="width:35%">Deskripsi</th>
-                                </tr>
-                            </thead>
-                            <tbody id="tabelIndikatorBody"></tbody>
-                        </table>
-                    </div>
-                </div>
+                <div id="tabelIndikatorBody"></div>
 
-                <div class="card-modern-footer">
-                    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
-                        <p class="mb-0 text-muted small d-flex align-items-center gap-1">
-                            <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                            </svg>
-                            Pastikan semua kolom terisi sebelum menyimpan
-                        </p>
-                        <button type="submit" class="btn-submit" id="btnSubmit">
-                            <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
-                            </svg>
-                            Simpan Penilaian
-                        </button>
-                    </div>
+                <div class="pn-card-footer" id="indikatorFooter">
+                    <span class="text-muted" style="font-size:12.5px;">
+                        Pastikan seluruh kolom penilai, skor, dan ketercapaian sudah terisi sebelum menyimpan.
+                    </span>
+                    <button type="submit" class="pn-btn-primary" id="btnSubmit">
+                        <i class="bi bi-check-lg" aria-hidden="true"></i>
+                        <span>Simpan Penilaian</span>
+                    </button>
                 </div>
             </div>
         </div>
-
     </form>
 
-    {{-- ===== TABEL DRAFT PENILAIAN ===== --}}
+    {{-- ===== SECTION 3: DRAFT PENILAIAN ===== --}}
     @if(isset($draftData) && count($draftData) > 0)
-    <div class="card-modern mt-4">
-        <div class="card-modern-header">
-            <div class="d-flex align-items-center gap-2">
-                <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                </svg>
-                <span>Draft Penilaian â€” Menunggu Penilaian Pihak Lain</span>
+    <div class="pn-card">
+        <div class="pn-card-header">
+            <div>
+                <h5 class="pn-card-title">Menunggu Penilaian Pihak Lain</h5>
+                <p class="pn-card-desc">Siswa yang baru selesai dinilai oleh salah satu pihak (guru atau instruktur IDUKA)</p>
             </div>
+            <span class="pn-badge pn-badge-amber">{{ count($draftData) }} Siswa</span>
         </div>
-        <div class="card-modern-body p-0">
-            <div class="table-responsive text-nowrap">
-                <table class="table-modern">
+
+        {{-- Desktop Table (>= 768px) --}}
+        <div class="pn-draft-desktop">
+            <div class="pn-draft-table-scroll">
+                <table class="pn-draft-table">
                     <thead>
                         <tr>
-                            <th style="width:5%">#</th>
-                            <th style="width:25%">Nama Siswa</th>
-                            <th style="width:35%">Penilaian Guru Pembimbing</th>
-                            <th style="width:35%">Penilaian Instruktur IDUKA</th>
+                            <th style="width:56px;" class="text-center">#</th>
+                            <th>Nama Siswa</th>
+                            <th>Guru Pembimbing</th>
+                            <th>Instruktur IDUKA</th>
                         </tr>
                     </thead>
                     <tbody>
                         @foreach($draftData as $idx => $draft)
+                        @php
+                            $draftName = $draft['siswa']->name ?? 'Siswa';
+                            $draftInit = strtoupper(mb_substr(trim($draftName), 0, 1)) ?: 'S';
+                        @endphp
                         <tr>
-                            <td><div class="row-number">{{ $idx + 1 }}</div></td>
+                            <td class="text-center" style="color:#64748b;font-weight:600;">{{ $idx + 1 }}</td>
                             <td>
                                 <div class="d-flex align-items-center gap-2">
-                                    <div class="siswa-avatar-sm">{{ strtoupper(substr($draft['siswa']->name, 0, 1)) }}</div>
-                                    <span style="font-weight:600;color:#1e1b4b;">{{ $draft['siswa']->name }}</span>
+                                    <span class="pn-avatar">{{ $draftInit }}</span>
+                                    <span style="font-weight:600;color:#0f172a;">{{ $draftName }}</span>
                                 </div>
                             </td>
                             <td>
                                 @if($draft['guru']->count())
-                                    <span class="draft-done-badge">âœ“ Sudah Dinilai</span>
-                                    <div class="draft-detail mt-1">
-                                        Rata-rata: <strong>{{ round($draft['guru']->avg('nilai'), 1) }}</strong>
-                                    </div>
+                                    <span class="pn-badge pn-badge-green">Sudah Dinilai</span>
+                                    <div class="pn-draft-avg">Rata-rata: <strong>{{ round($draft['guru']->avg('nilai'), 1) }}</strong></div>
                                 @else
-                                    <span class="draft-pending-badge">â³ Belum Dinilai</span>
+                                    <span class="pn-badge pn-badge-amber">Belum Dinilai</span>
                                 @endif
                             </td>
                             <td>
                                 @if($draft['iduka']->count())
-                                    <span class="draft-done-badge">âœ“ Sudah Dinilai</span>
-                                    <div class="draft-detail mt-1">
-                                        Rata-rata: <strong>{{ round($draft['iduka']->avg('nilai'), 1) }}</strong>
-                                    </div>
+                                    <span class="pn-badge pn-badge-green">Sudah Dinilai</span>
+                                    <div class="pn-draft-avg">Rata-rata: <strong>{{ round($draft['iduka']->avg('nilai'), 1) }}</strong></div>
                                 @else
-                                    <span class="draft-pending-badge">â³ Belum Dinilai</span>
+                                    <span class="pn-badge pn-badge-amber">Belum Dinilai</span>
                                 @endif
                             </td>
                         </tr>
@@ -207,306 +809,250 @@
                 </table>
             </div>
         </div>
+
+        {{-- Mobile Card List (< 768px) --}}
+        <div class="pn-draft-mobile">
+            @foreach($draftData as $idx => $draft)
+            @php
+                $draftName = $draft['siswa']->name ?? 'Siswa';
+                $draftInit = strtoupper(mb_substr(trim($draftName), 0, 1)) ?: 'S';
+            @endphp
+            <div class="pn-draft-card">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="pn-avatar">{{ $draftInit }}</span>
+                    <div style="min-width:0;">
+                        <div style="font-size:13.5px;font-weight:600;color:#0f172a;line-height:1.3;">{{ $draftName }}</div>
+                        <div style="font-size:11.5px;color:#64748b;">Draft #{{ $idx + 1 }}</div>
+                    </div>
+                </div>
+
+                <div class="pn-draft-grid">
+                    <div class="pn-draft-party">
+                        <div class="pn-draft-party-lbl">Guru Pembimbing</div>
+                        @if($draft['guru']->count())
+                            <span class="pn-badge pn-badge-green">Sudah Dinilai</span>
+                            <div class="pn-draft-avg">Rata-rata: <strong>{{ round($draft['guru']->avg('nilai'), 1) }}</strong></div>
+                        @else
+                            <span class="pn-badge pn-badge-amber">Belum Dinilai</span>
+                        @endif
+                    </div>
+
+                    <div class="pn-draft-party">
+                        <div class="pn-draft-party-lbl">Instruktur IDUKA</div>
+                        @if($draft['iduka']->count())
+                            <span class="pn-badge pn-badge-green">Sudah Dinilai</span>
+                            <div class="pn-draft-avg">Rata-rata: <strong>{{ round($draft['iduka']->avg('nilai'), 1) }}</strong></div>
+                        @else
+                            <span class="pn-badge pn-badge-amber">Belum Dinilai</span>
+                        @endif
+                    </div>
+                </div>
+            </div>
+            @endforeach
+        </div>
     </div>
     @endif
 
 </div>
 
-<div id="toastContainer" style="position:fixed;top:20px;right:20px;z-index:9999;"></div>
-
-<style>
-/* ===========================
-   ALERT
-=========================== */
-.alert-custom { display:flex; align-items:center; gap:12px; padding:14px 18px; border-radius:12px; margin-bottom:20px; font-size:14px; animation:slideDown 0.35s ease; }
-.alert-success-custom { background:#f0fdf4; border:1.5px solid #86efac; color:#15803d; }
-.alert-error-custom   { background:#fef2f2; border:1.5px solid #fca5a5; color:#dc2626; }
-.alert-icon    { flex-shrink:0; }
-.alert-content { flex:1; font-size:14px; }
-.alert-close   { background:none; border:none; cursor:pointer; font-size:16px; color:inherit; opacity:0.5; padding:0 4px; transition:opacity .2s; }
-.alert-close:hover { opacity:1; }
-
-/* ===========================
-   PAGE HEADER
-=========================== */
-.page-header   { padding-bottom:18px; border-bottom:2px solid #ede9fe; }
-.header-icon   { width:46px; height:46px; background:linear-gradient(135deg,#6c63ff,#a78bfa); border-radius:12px; display:flex; align-items:center; justify-content:center; color:white; box-shadow:0 4px 12px rgba(108,99,255,0.3); }
-.page-title    { font-size:20px; font-weight:700; color:#1e1b4b; }
-.page-subtitle { font-size:13px; color:#6b7280; margin-top:2px; }
-
-/* ===========================
-   CARD MODERN
-=========================== */
-.card-modern         { background:white; border-radius:16px; border:1px solid #ede9fe; box-shadow:0 2px 8px rgba(108,99,255,0.07),0 1px 2px rgba(0,0,0,0.04); overflow:hidden; }
-.card-modern-header  { padding:14px 20px; background:linear-gradient(135deg,#f5f3ff,#ede9fe); border-bottom:1px solid #ddd6fe; font-weight:600; font-size:14px; color:#4c1d95; }
-.card-modern-body    { padding:20px; }
-.card-modern-footer  { padding:14px 20px; background:#fafafa; border-top:1px solid #f3f4f6; }
-
-/* ===========================
-   FORM
-=========================== */
-.form-label-custom   { display:block; font-size:13px; font-weight:600; color:#374151; margin-bottom:6px; }
-.form-select-custom  { width:100%; padding:10px 14px; border:1.5px solid #ddd6fe; border-radius:10px; font-size:14px; color:#374151; background:white; outline:none; transition:border-color .2s,box-shadow .2s; cursor:pointer; }
-.form-select-custom:focus { border-color:#6c63ff; box-shadow:0 0 0 3px rgba(108,99,255,0.12); }
-
-/* ===========================
-   SISWA INFO
-=========================== */
-.siswa-info-box { background:linear-gradient(135deg,#f5f3ff,#ede9fe); border:1.5px solid #c4b5fd; border-radius:12px; padding:12px 16px; animation:fadeIn 0.3s ease; }
-.siswa-avatar   { width:42px; height:42px; background:linear-gradient(135deg,#6c63ff,#a78bfa); border-radius:50%; display:flex; align-items:center; justify-content:center; color:white; font-weight:700; font-size:17px; flex-shrink:0; box-shadow:0 3px 8px rgba(108,99,255,0.3); }
-.siswa-avatar-sm{ width:32px; height:32px; background:linear-gradient(135deg,#6c63ff,#a78bfa); border-radius:50%; display:flex; align-items:center; justify-content:center; color:white; font-weight:700; font-size:13px; flex-shrink:0; }
-.siswa-name     { font-weight:700; font-size:14px; color:#1e1b4b; }
-.siswa-badge    { font-size:11px; color:#6c63ff; font-weight:600; margin-top:2px; }
-
-/* ===========================
-   TABLE MODERN
-=========================== */
-.table-modern { width:100%; border-collapse:collapse; font-size:13px; }
-.table-modern thead tr { background:linear-gradient(135deg,#6c63ff,#7c3aed); }
-.table-modern thead th { padding:13px 14px; color:white; font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:.4px; border:none; white-space:nowrap; }
-.table-modern tbody tr { border-bottom:1px solid #f3f4f6; transition:background .15s; }
-.table-modern tbody tr:last-child { border-bottom:none; }
-.table-modern tbody tr:hover { background:#faf5ff; }
-.table-modern tbody td { padding:11px 14px; color:#374151; vertical-align:middle; }
-
-/* ===========================
-   ROW TUJUAN PEMBELAJARAN (parent/header group)
-=========================== */
-.row-tp {
-    background: linear-gradient(135deg, #f5f3ff, #ede9fe) !important;
-    border-bottom: 1px solid #ddd6fe !important;
-}
-.row-tp td {
-    padding: 10px 14px !important;
-}
-.tp-nomor {
-    width: 28px; height: 28px;
-    background: linear-gradient(135deg, #6c63ff, #7c3aed);
-    color: white;
-    border-radius: 8px;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 12px; font-weight: 800;
-    flex-shrink: 0;
-}
-.tp-label {
-    font-weight: 700;
-    font-size: 13px;
-    color: #4c1d95;
-}
-
-/* ===========================
-   ROW INDIKATOR (child)
-=========================== */
-.row-indikator td {
-    padding: 10px 14px !important;
-    background: white;
-}
-.row-indikator:hover td { background: #faf5ff !important; }
-.indikator-dot {
-    width: 8px; height: 8px;
-    background: #a78bfa;
-    border-radius: 50%;
-    display: inline-block;
-    margin-right: 6px;
-    flex-shrink: 0;
-}
-.indikator-text {
-    font-size: 13px;
-    color: #374151;
-}
-.indikator-indent {
-    padding-left: 28px !important;
-}
-
-/* ===========================
-   ROW NUMBER
-=========================== */
-.row-number { width:26px; height:26px; background:linear-gradient(135deg,#6c63ff,#a78bfa); color:white; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; }
-
-/* ===========================
-   INPUT & SELECT IN TABLE
-=========================== */
-.input-table, .select-table { width:100%; padding:7px 10px; border:1.5px solid #e5e7eb; border-radius:8px; font-size:13px; color:#374151; background:white; outline:none; transition:border-color .2s,box-shadow .2s; }
-.input-table:focus, .select-table:focus { border-color:#6c63ff; box-shadow:0 0 0 3px rgba(108,99,255,0.1); }
-
-/* ===========================
-   BADGE
-=========================== */
-.badge-count { background:linear-gradient(135deg,#6c63ff,#7c3aed); color:white; padding:4px 14px; border-radius:20px; font-size:12px; font-weight:600; }
-.draft-done-badge    { background:#dcfce7; color:#15803d; border:1px solid #86efac; padding:3px 10px; border-radius:20px; font-size:12px; font-weight:600; }
-.draft-pending-badge { background:#fef9c3; color:#92400e; border:1px solid #fcd34d; padding:3px 10px; border-radius:20px; font-size:12px; font-weight:600; }
-.draft-detail { font-size:12px; color:#6b7280; }
-
-/* ===========================
-   BUTTON SUBMIT
-=========================== */
-.btn-submit { display:inline-flex; align-items:center; gap:8px; padding:10px 26px; background:linear-gradient(135deg,#6c63ff,#7c3aed); color:white; border:none; border-radius:10px; font-size:14px; font-weight:600; cursor:pointer; transition:transform .15s,box-shadow .15s; box-shadow:0 4px 14px rgba(108,99,255,0.35); }
-.btn-submit:hover { transform:translateY(-1px); box-shadow:0 6px 18px rgba(108,99,255,0.45); }
-.btn-submit:active { transform:translateY(0); }
-.btn-submit:disabled { opacity:.7; cursor:not-allowed; transform:none; }
-
-/* ===========================
-   SPINNER
-=========================== */
-.spinner-modern { width:44px; height:44px; border:3px solid #ede9fe; border-top:3px solid #6c63ff; border-radius:50%; margin:0 auto; animation:spin 0.75s linear infinite; }
-
-/* ===========================
-   TOAST
-=========================== */
-.toast-item { display:flex; align-items:center; gap:10px; padding:14px 18px; border-radius:12px; margin-bottom:10px; font-size:14px; font-weight:500; min-width:290px; box-shadow:0 8px 24px rgba(0,0,0,0.15); animation:slideInRight 0.3s ease; color:white; }
-.toast-success { background:linear-gradient(135deg,#16a34a,#15803d); }
-.toast-error   { background:linear-gradient(135deg,#dc2626,#b91c1c); }
-
-/* ===========================
-   ANIMASI
-=========================== */
-@keyframes slideDown    { from{opacity:0;transform:translateY(-12px)} to{opacity:1;transform:translateY(0)} }
-@keyframes slideInRight { from{opacity:0;transform:translateX(30px)}  to{opacity:1;transform:translateX(0)} }
-@keyframes fadeIn       { from{opacity:0} to{opacity:1} }
-@keyframes spin         { to{transform:rotate(360deg)} }
-</style>
+<div id="toastContainer" class="pn-toast-wrap" aria-live="polite"></div>
 
 <script>
-/* ===========================
-   ALERT
-=========================== */
+function escapeHtml(str) {
+    return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
 function closeAlert(id) {
     const el = document.getElementById(id);
-    if (el) { el.style.opacity='0'; el.style.transition='opacity 0.3s'; setTimeout(()=>el.remove(),300); }
+    if (!el) return;
+    el.style.opacity = '0';
+    setTimeout(() => el.remove(), 220);
 }
-setTimeout(() => ['alertSuccess','alertError'].forEach(id => closeAlert(id)), 5000);
+setTimeout(() => ['alertSuccess', 'alertError', 'alertValidation'].forEach(id => closeAlert(id)), 5000);
 
-/* ===========================
-   TOAST
-=========================== */
 function showToast(message, type = 'success') {
     const container = document.getElementById('toastContainer');
-    const icons = {
-        success: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>',
-        error:   '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>'
-    };
+    if (!container) return;
+    const icon = type === 'success'
+        ? '<i class="bi bi-check-circle-fill" aria-hidden="true"></i>'
+        : '<i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i>';
+
     const toast = document.createElement('div');
-    toast.className = `toast-item toast-${type}`;
-    toast.innerHTML = `<svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">${icons[type]}</svg><span>${message}</span>`;
+    toast.className = `pn-toast-item pn-toast-${type}`;
+    toast.innerHTML = `${icon}<span>${escapeHtml(message)}</span>`;
     container.appendChild(toast);
-    setTimeout(() => { toast.style.opacity='0'; toast.style.transition='opacity 0.3s'; setTimeout(()=>toast.remove(),300); }, 4000);
+
+    setTimeout(() => {
+        toast.style.opacity = '0';
+        setTimeout(() => toast.remove(), 250);
+    }, 4000);
 }
 
-@if(session('success')) showToast("{{ session('success') }}", 'success'); @endif
-@if(session('error'))   showToast("{{ session('error') }}",   'error');   @endif
+@if(session('success')) showToast(@json(session('success')), 'success'); @endif
+@if(session('error'))   showToast(@json(session('error')),   'error');   @endif
 
-/* ===========================
-   SELECT SISWA â†’ LOAD INDIKATOR GROUPED
-=========================== */
-document.getElementById('siswaSelect').addEventListener('change', function () {
-    const siswaId        = this.value;
-    const siswaName      = this.options[this.selectedIndex].text;
+const PENILAIAN_OLD_INPUT = @json(session()->getOldInput());
+
+function restorePenilaianOldInput() {
+    if (!PENILAIAN_OLD_INPUT || typeof PENILAIAN_OLD_INPUT !== 'object') return;
+    const jenisMap = PENILAIAN_OLD_INPUT.jenis_penilaian_tp || {};
+    const nilaiMap = PENILAIAN_OLD_INPUT.nilai_tp || {};
+    const deskMap  = PENILAIAN_OLD_INPUT.deskripsi_tp || {};
+    const ketMap   = PENILAIAN_OLD_INPUT.ketercapaian || {};
+
+    Object.keys(jenisMap).forEach(tpId => {
+        const el = document.querySelector(`[name="jenis_penilaian_tp[${tpId}]"]`);
+        if (el && jenisMap[tpId] !== null) el.value = jenisMap[tpId];
+    });
+    Object.keys(nilaiMap).forEach(tpId => {
+        const el = document.querySelector(`[name="nilai_tp[${tpId}]"]`);
+        if (el && nilaiMap[tpId] !== null) el.value = nilaiMap[tpId];
+    });
+    Object.keys(deskMap).forEach(tpId => {
+        const el = document.querySelector(`[name="deskripsi_tp[${tpId}]"]`);
+        if (el && deskMap[tpId] !== null) el.value = deskMap[tpId];
+    });
+    Object.keys(ketMap).forEach(indId => {
+        const el = document.querySelector(`[name="ketercapaian[${indId}]"]`);
+        if (el && ketMap[indId] !== null) el.value = ketMap[indId];
+    });
+}
+
+function loadSiswaIndikator(siswaId, siswaName) {
     const tabelIndikator = document.getElementById('tabelIndikator');
     const tabelBody      = document.getElementById('tabelIndikatorBody');
     const loadingSpinner = document.getElementById('loadingSpinner');
     const siswaInfoBox   = document.getElementById('siswaInfoBox');
     const badgeJumlah    = document.getElementById('badgeJumlah');
+    const footerEl       = document.getElementById('indikatorFooter');
+    const bulkSelect     = document.getElementById('bulkJenisSelect');
 
     if (!siswaId) {
         tabelIndikator.style.display = 'none';
         siswaInfoBox.style.display   = 'none';
+        loadingSpinner.style.display = 'none';
         return;
     }
 
-    // Info siswa terpilih
     document.getElementById('siswaName').textContent   = siswaName;
-    document.getElementById('siswaAvatar').textContent = siswaName.charAt(0).toUpperCase();
+    document.getElementById('siswaAvatar').textContent = (siswaName.trim().charAt(0) || 'S').toUpperCase();
     siswaInfoBox.style.display = 'block';
 
+    if (bulkSelect) bulkSelect.value = '';
     tabelIndikator.style.display = 'none';
     loadingSpinner.style.display = 'block';
     tabelBody.innerHTML          = '';
 
-    fetch(`/penilaian/get-indikator/${siswaId}`)
-        .then(r => r.json())
+    fetch(`/penilaian/get-indikator/${encodeURIComponent(siswaId)}`)
+        .then(r => {
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            return r.json();
+        })
         .then(tujuanList => {
             loadingSpinner.style.display = 'none';
             tabelBody.innerHTML = '';
 
-            if (!tujuanList.length) {
+            if (!Array.isArray(tujuanList) || !tujuanList.length) {
+                badgeJumlah.textContent = '0 Indikator';
+                if (bulkSelect) bulkSelect.style.display = 'none';
+                if (footerEl) footerEl.style.display = 'none';
                 tabelBody.innerHTML = `
-                    <tr><td colspan="6" class="text-center py-5">
-                        <svg width="48" height="48" fill="none" stroke="#c4b5fd" viewBox="0 0 24 24" style="display:block;margin:0 auto 10px">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
-                                d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
-                        </svg>
-                        <span class="text-muted">Tidak ada indikator untuk siswa ini</span>
-                    </td></tr>`;
+                    <div class="pn-state-box">
+                        <div style="font-weight:600;color:#0f172a;margin-bottom:4px;">Belum ada indikator penilaian</div>
+                        <div>Kompetensi keahlian siswa ini belum memiliki tujuan pembelajaran atau indikator.</div>
+                    </div>`;
                 tabelIndikator.style.display = 'block';
                 return;
             }
 
-            // Hitung total indikator
             const totalIndikator = tujuanList.reduce((sum, tp) => sum + (tp.indikator_penilaians?.length || 0), 0);
-            badgeJumlah.textContent = totalIndikator + ' Indikator';
+            badgeJumlah.textContent = `${tujuanList.length} Aspek · ${totalIndikator} Indikator`;
+            if (bulkSelect) bulkSelect.style.display = '';
+            if (footerEl) footerEl.style.display = 'flex';
 
-            // ============================================================
-            // Render grouped: 1 row header TP + N rows indikator di bawahnya
-            // Persis seperti format docx
-            // ============================================================
+            let sectionsHtml = '';
 
             tujuanList.forEach((tp, tpIndex) => {
                 const indikators = tp.indikator_penilaians || [];
+                const tpNum = tpIndex + 1;
 
-                // ROW HEADER: Tujuan Pembelajaran (input jenis penilaian, nilai, deskripsi)
-                const rowTP = document.createElement('tr');
-                rowTP.className = 'row-tp';
-                rowTP.innerHTML = `
-                    <td>
-                        <div class="tp-nomor">${tpIndex + 1}</div>
-                    </td>
-                    <td>
-                        <span class="tp-label">${tp.tujuan_pembelajaran}</span>
-                    </td>
-                    <td></td>
-                    <td>
-                        <select name="jenis_penilaian_tp[${tp.id}]" class="select-table" required>
-                            <option value="">-- Pilih --</option>
-                            <option value="guru_pembimbing">Guru Pembimbing</option>
-                            <option value="instruktur_iduka">Instruktur IDUKA</option>
-                        </select>
-                    </td>
-                    <td>
-                        <input type="number" name="nilai_tp[${tp.id}]" class="input-table" min="0" max="100" placeholder="0–100" required>
-                    </td>
-                    <td>
-                        <input type="text" name="deskripsi_tp[${tp.id}]" class="input-table" placeholder="Opsional">
-                    </td>
-                `;
-                tabelBody.appendChild(rowTP);
-
-                // ROW INDIKATOR: satu baris per indikator (hanya input ketercapaian)
-                indikators.forEach((indikator, iIdx) => {
-                    const rowInd = document.createElement('tr');
-                    rowInd.className = 'row-indikator';
-                    rowInd.innerHTML = `
-                        <td class="text-center" style="color:#a78bfa;font-size:12px;font-weight:600;">
-                            ${tpIndex + 1}.${iIdx + 1}
-                        </td>
-                        <td class="indikator-indent">
-                            <div class="d-flex align-items-start gap-1">
-                                <span class="indikator-dot mt-1"></span>
-                                <span class="indikator-text">${indikator.indikator}</span>
+                let indRowsHtml = '';
+                if (indikators.length > 0) {
+                    indikators.forEach((indikator, iIdx) => {
+                        const selectId = `ket_${tp.id}_${indikator.id}`;
+                        indRowsHtml += `
+                            <div class="pn-ind-row">
+                                <div class="pn-ind-label-wrap">
+                                    <span class="pn-ind-code">${tpNum}.${iIdx + 1}</span>
+                                    <span class="pn-ind-text">${escapeHtml(indikator.indikator)}</span>
+                                </div>
+                                <div class="pn-ind-control">
+                                    <label for="${selectId}" class="pn-ind-mobile-lbl">Ketercapaian</label>
+                                    <select id="${selectId}" name="ketercapaian[${indikator.id}]" class="pn-select" required>
+                                        <option value="">-- Pilih --</option>
+                                        <option value="Ya">Ya</option>
+                                        <option value="Tidak">Tidak</option>
+                                    </select>
+                                </div>
                             </div>
-                        </td>
-                        <td>
-                            <select name="ketercapaian[${indikator.id}]" class="select-table" required>
-                                <option value="">-- Pilih --</option>
-                                <option value="Ya">✓ Ya</option>
-                                <option value="Tidak">✗ Tidak</option>
-                            </select>
-                        </td>
-                        <td colspan="3"></td>
+                        `;
+                    });
+                } else {
+                    indRowsHtml = `
+                        <div class="pn-ind-row" style="grid-template-columns:1fr;">
+                            <span class="text-muted" style="font-size:12.5px;">Tidak ada indikator pada aspek ini.</span>
+                        </div>
                     `;
-                    tabelBody.appendChild(rowInd);
-                });
+                }
+
+                sectionsHtml += `
+                    <section class="pn-tp-section">
+                        <div class="pn-tp-head">
+                            <span class="pn-tp-num">${tpNum}</span>
+                            <h6 class="pn-tp-title">${escapeHtml(tp.tujuan_pembelajaran)}</h6>
+                        </div>
+
+                        <div class="pn-tp-fields">
+                            <div>
+                                <label for="jenis_${tp.id}" class="pn-label">Jenis Penilai</label>
+                                <select id="jenis_${tp.id}" name="jenis_penilaian_tp[${tp.id}]" class="pn-select js-jenis-tp" required>
+                                    <option value="">-- Pilih Penilai --</option>
+                                    <option value="guru_pembimbing">Guru Pembimbing</option>
+                                    <option value="instruktur_iduka">Instruktur IDUKA</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="nilai_${tp.id}" class="pn-label">Nilai (0–100)</label>
+                                <input id="nilai_${tp.id}" type="number" name="nilai_tp[${tp.id}]"
+                                    class="pn-input" min="0" max="100" step="1" placeholder="0–100" required>
+                            </div>
+                            <div class="pn-tp-field-desc">
+                                <label for="desk_${tp.id}" class="pn-label">
+                                    Deskripsi<span class="pn-label-opt">(opsional)</span>
+                                </label>
+                                <input id="desk_${tp.id}" type="text" name="deskripsi_tp[${tp.id}]"
+                                    class="pn-input" placeholder="Catatan singkat capaian siswa">
+                            </div>
+                        </div>
+
+                        <div class="pn-ind-box">
+                            <div class="pn-ind-box-head">
+                                <span>Indikator Penilaian</span>
+                                <span>Ketercapaian</span>
+                            </div>
+                            ${indRowsHtml}
+                        </div>
+                    </section>
+                `;
             });
 
+            tabelBody.innerHTML = sectionsHtml;
+            restorePenilaianOldInput();
             tabelIndikator.style.display = 'block';
         })
         .catch(err => {
@@ -514,21 +1060,45 @@ document.getElementById('siswaSelect').addEventListener('change', function () {
             console.error(err);
             showToast('Gagal memuat data indikator. Coba lagi.', 'error');
         });
-});
+}
 
-/* ===========================
-   SUBMIT â€” loading state
-=========================== */
-document.getElementById('formPenilaian').addEventListener('submit', function () {
-    const btn = document.getElementById('btnSubmit');
-    btn.disabled = true;
-    btn.innerHTML = `
-        <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"
-            style="animation:spin 0.75s linear infinite">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
-        </svg>
-        Menyimpan...`;
+document.addEventListener('DOMContentLoaded', function() {
+    const siswaSelect = document.getElementById('siswaSelect');
+    const bulkJenis   = document.getElementById('bulkJenisSelect');
+    const formEl      = document.getElementById('formPenilaian');
+
+    if (siswaSelect) {
+        siswaSelect.addEventListener('change', function() {
+            const name = this.options[this.selectedIndex] ? this.options[this.selectedIndex].text : '';
+            loadSiswaIndikator(this.value, name);
+        });
+
+        if (siswaSelect.value) {
+            const name = siswaSelect.options[siswaSelect.selectedIndex] ? siswaSelect.options[siswaSelect.selectedIndex].text : '';
+            loadSiswaIndikator(siswaSelect.value, name);
+        }
+    }
+
+    if (bulkJenis) {
+        bulkJenis.addEventListener('change', function() {
+            const val = this.value;
+            if (!val) return;
+            document.querySelectorAll('.js-jenis-tp').forEach(sel => {
+                sel.value = val;
+            });
+        });
+    }
+
+    if (formEl) {
+        formEl.addEventListener('submit', function() {
+            const btn = document.getElementById('btnSubmit');
+            if (!btn) return;
+            btn.disabled = true;
+            btn.innerHTML = `
+                <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                <span>Menyimpan...</span>`;
+        });
+    }
 });
 </script>
 @endsection

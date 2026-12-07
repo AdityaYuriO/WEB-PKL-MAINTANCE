@@ -11,6 +11,7 @@
                 @if ($iduka->siswa->isEmpty())
                     <p class="text-muted">Belum ada siswa yang diterima di Iduka ini.</p>
                 @else
+                    <div class="table-responsive">
                     <table class="table table-bordered table-striped">
                         <thead class="table-light">
                             <tr>
@@ -20,15 +21,19 @@
                             </tr>
                         </thead>
                         <tbody>
+                            @php $no = 1; @endphp
                             @foreach ($iduka->siswa as $index => $siswa)
+                            @if ($siswa->status == "aktif")
                                 <tr>
-                                    <td>{{ $index + 1 }}</td>
+                                    <td>{{ $no++; }}</td>
                                     <td>{{ $siswa->name }}</td>
                                     <td>{{ $siswa->kelas->name_kelas ?? '-' }}</td>
                                 </tr>
+                                @endif
                             @endforeach
                         </tbody>
                     </table>
+                    </div>
                 @endif
             </div>
         </div>

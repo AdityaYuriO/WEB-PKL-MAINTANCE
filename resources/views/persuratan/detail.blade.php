@@ -8,12 +8,12 @@
                 <div class="card mb-3">
                     <div class="card-body d-flex justify-content-between align-items-center flex-wrap">
                         <h5 class="mb-0">Detail Pengajuan PKL</h5>
-                
+
                         <div class="d-flex align-items-center gap-2 flex-wrap">
                             <button id="btn-select-mode" class="btn btn-warning me-2">
                                 <i class="bi bi-check2-square me-1"></i> Pilih Siswa
                             </button>
-                
+
                             <form id="form-cetak" action="{{ route('persuratan.suratPengantar.cetakPilihan') }}" method="POST" target="_blank" class="mb-0">
                                 @csrf
                                 <input type="hidden" name="iduka_id" value="{{ $iduka_id }}">
@@ -21,7 +21,7 @@
                                     <i class="bi bi-printer me-1"></i> Cetak
                                 </button>
                             </form>
-                
+
                             @if($pengajuanUsulans->isNotEmpty())
                                 <a href="{{ route('semua.surat.pdf', $iduka_id) }}" class="btn btn-success">
                                     <i class="bi bi-download me-1"></i> Surat Pengantar
@@ -30,7 +30,7 @@
                         </div>
                     </div>
                 </div>
-                                              
+
             </div>
             <div class="col-md-12 mt-3">
                 @if($pengajuanUsulans->isEmpty())
@@ -47,7 +47,7 @@
                                     <strong>{{ $pengajuan->dataPribadi->name ?? 'Nama Tidak Tersedia' }}</strong>
                                 </div>
                                 <div>
-                                    Kelas: {{ $pengajuan->dataPribadi->kelas->kelas ?? '-' }} {{ $pengajuan->dataPribadi->kelas->name_kelas ?? '-' }}
+                                    Kelas:  {{ $pengajuan->dataPribadi->kelas->name_kelas ?? '-' }}
                                 </div>
                                 <div>
                                     Status: {{ ucfirst($pengajuan->status) }}

@@ -6,6 +6,7 @@ use App\Models\CetakUsulan;
 use App\Models\DataPribadi;
 use App\Models\Iduka;
 use App\Models\UsulanIduka;
+use App\Models\tahunAjaran;
 use Illuminate\Http\Request;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\Auth;
@@ -16,7 +17,8 @@ class PdfController extends Controller
    public function usulanPdf()
 {
     $user = Auth::user();
-    $dataPribadi = DataPribadi::where('user_id', $user->id)->first();
+    $dataPribadi = DataPribadi::where('user_id', $user->id)
+    ->first();
 
     // Ambil usulan_iduka terbaru yang memiliki iduka_id
     $usulanTerakhir = UsulanIduka::where('user_id', $user->id)

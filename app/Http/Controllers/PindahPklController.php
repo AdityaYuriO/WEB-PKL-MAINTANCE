@@ -94,29 +94,44 @@ class PindahPklController extends Controller
             return redirect()->back()->with('error', 'Data pengajuan tidak ditemukan.');
         }
 
-        if ($request->status === 'ditolak') {
-            DB::table('pindah_pkl')->where('id', $id)->update([
-                'status' => 'ditolak', // status ditolak kaprog
-                'updated_at' => now(),
-            ]);
-
-            return redirect()->back()->with('success', 'Pengajuan pindah telah ditolak.');
+        // Cegah verifikasi ulang pengajuan yang sudah diproses (sudah bukan 'menunggu')
+        if ($pindah->status !== 'menunggu') {
+            return redirect()->back()->with('error', 'Pengajuan ini sudah diproses sebelumnya.');
         }
 
-        if ($request->status === 'diterima') {
-            DB::table('pindah_pkl')->where('id', $id)->update([
-                'status' => 'menunggu_surat', // status menunggu persuratan
-                'updated_at' => now(),
-            ]);
+        try {
+            if ($request->status === 'ditolak') {
+                DB::table('pindah_pkl')->where('id', $id)->update([
+                    'status' => 'ditolak', // status ditolak kaprog
+                    'updated_at' => now(),
+                ]);
 
-            DB::table('history_pkl')->insert([
-                'user_id' => $pindah->siswa_id,
-                'iduka_lama_id' => $pindah->iduka_id,
-                'iduka_baru_id' => null,
-                'tgl_pindah' => now(),
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
+                return redirect()->back()->with('success', 'Pengajuan pindah telah ditolak.');
+            }
+
+            if ($request->status === 'diterima') {
+                DB::table('pindah_pkl')->where('id', $id)->update([
+                    'status' => 'menunggu_surat', // status menunggu persuratan
+                    'updated_at' => now(),
+                ]);
+
+                DB::table('history_pkl')->insert([
+                    'user_id' => $pindah->siswa_id,
+                    'iduka_lama_id' => $pindah->iduka_id,
+                    'iduka_baru_id' => null,
+                    'tgl_pindah' => now(),
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
+        } catch (\Illuminate\Database\QueryException $e) {
+            // Kalau ini masih terjadi, kemungkinan enum status di DB belum di-migrate.
+            \Log::error('Gagal verifikasi pindah PKL: ' . $e->getMessage(), ['pindah_id' => $id]);
+
+            return redirect()->back()->with(
+                'error',
+                'Gagal memproses pengajuan. Jalankan "php artisan migrate" untuk memperbarui struktur database, lalu coba lagi.'
+            );
         }
 
         return redirect()->back()->with('success', 'Pengajuan pindah berhasil diverifikasi.');

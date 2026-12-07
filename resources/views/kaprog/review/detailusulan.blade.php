@@ -24,7 +24,7 @@
                                     <strong>{{ $pengajuan->dataPribadi->name ?? 'Nama Tidak Tersedia' }}</strong>
                                 </div>
                                 <div>
-                                    Kelas: {{ $pengajuan->dataPribadi->kelas->kelas ?? '-' }} {{ $pengajuan->dataPribadi->kelas->name_kelas ?? '-' }}
+                                    Kelas: {{ $pengajuan->dataPribadi->kelas->name_kelas ?? '-' }}
                                 </div>
 
                                 <div>

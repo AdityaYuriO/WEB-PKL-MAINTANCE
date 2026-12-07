@@ -84,6 +84,11 @@ $riwayatPindahPkl = PindahPkl::where('siswa_id', $user->id)
             ->latest()
             ->first();
 
+        // 🔍 Cek kelengkapan data pribadi siswa dari database
+        $user->load('dataPribadi');
+        $isDataLengkap = $user->isDataPribadiLengkap();
+        $missingFields = $user->getMissingDataPribadiFields();
+
         return view('siswa.dashboard', compact(
             'usulanSiswa',
             'pengajuanSiswa',
@@ -93,7 +98,9 @@ $riwayatPindahPkl = PindahPkl::where('siswa_id', $user->id)
             'statusAjukan',
             'user',
             'riwayatPindahPkl',
-            'statusPindahPkl'
+            'statusPindahPkl',
+            'isDataLengkap',
+            'missingFields'
         ));
     }
 

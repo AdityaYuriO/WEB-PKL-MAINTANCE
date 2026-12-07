@@ -260,15 +260,15 @@
                                 </div>
 
                                 @if ($jurnals->hasPages())
-                                    <div class="card-footer bg-transparent border-0 p-4">
-                                        <div class="d-flex justify-content-between align-items-center">
-                                            <div class="text-muted small">
-                                                Menampilkan <span class="fw-semibold">{{ $jurnals->firstItem() }}</span> -
-                                                <span class="fw-semibold">{{ $jurnals->lastItem() }}</span> dari
-                                                <span class="fw-semibold">{{ $jurnals->total() }}</span> hasil
+                                    <div class="card-footer border-top px-3 py-3 px-md-4" style="background:#f8fafc;">
+                                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                                            <div class="text-muted" style="font-size:12.5px;font-variant-numeric:tabular-nums;">
+                                                Menampilkan <strong style="color:#0f172a;">{{ $jurnals->firstItem() }}</strong> -
+                                                <strong style="color:#0f172a;">{{ $jurnals->lastItem() }}</strong> dari
+                                                <strong style="color:#0f172a;">{{ $jurnals->total() }}</strong> hasil
                                             </div>
                                             <div>
-                                                {{ $jurnals->links() }}
+                                                {{ $jurnals->onEachSide(1)->links('components.pagination-compact') }}
                                             </div>
                                         </div>
                                     </div>
@@ -283,16 +283,23 @@
         <!-- Modal Detail Jurnal -->
         <div class="modal fade" id="journalDetailModal" tabindex="-1" aria-labelledby="journalDetailModalLabel"
             aria-hidden="true">
-            <div class="modal-dialog modal-lg modal-dialog-centered">
-                <div class="modal-content border-0 rounded-4 shadow-lg">
-                    <div class="modal-header bg-gradient-primary text-white rounded-top-4 border-0 pb-3">
-                        <h5 class="modal-title fw-bold" id="journalDetailModalLabel">
-                            <i class="bi bi-journal-text me-2"></i>Detail Jurnal
-                        </h5>
-                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
-                            aria-label="Close"></button>
+            <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable" style="max-width:780px;">
+                <div class="modal-content" style="border:1px solid #e2e8f0;border-radius:16px;box-shadow:0 20px 44px -12px rgba(15,23,42,0.18);">
+                    <div class="modal-header" style="background:#ffffff;border-bottom:1px solid #f1f5f9;padding:16px 20px;">
+                        <div class="d-flex align-items-center gap-3 min-w-0">
+                            <div style="width:40px;height:40px;border-radius:11px;background:#eff6ff;border:1px solid #dbeafe;display:flex;align-items:center;justify-content:center;flex-shrink:0;" aria-hidden="true">
+                                <x-guru-icon-3d name="jurnal" size="24" />
+                            </div>
+                            <div class="min-w-0">
+                                <h5 class="modal-title mb-0" id="journalDetailModalLabel" style="font-size:15.5px;font-weight:700;color:#0f172a;">
+                                    Detail Jurnal
+                                </h5>
+                                <p class="mb-0 text-muted" style="font-size:12px;">Informasi kegiatan harian dan status validasi</p>
+                            </div>
+                        </div>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
-                    <div class="modal-body p-0">
+                    <div class="modal-body" style="padding:18px 20px;background:#ffffff;">
                         <div id="journalDetailContent">
                             <div class="d-flex justify-content-center align-items-center py-5">
                                 <div class="spinner-border text-primary" role="status">
@@ -301,10 +308,25 @@
                             </div>
                         </div>
                     </div>
-                    <div class="modal-footer bg-light rounded-bottom-4 border-0 pt-3">
-                        <button type="button" class="btn btn-light rounded-pill px-4 border" data-bs-dismiss="modal">
-                            <i class="bi bi-x-lg me-1"></i>Tutup
+                    <div class="modal-footer" style="background:#f8fafc;border-top:1px solid #f1f5f9;padding:12px 20px;">
+                        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">
+                            Tutup
                         </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Foto Dokumentasi -->
+        <div class="modal fade" id="imageModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered modal-lg">
+                <div class="modal-content" style="border:1px solid #e2e8f0;border-radius:16px;">
+                    <div class="modal-header" style="background:#f8fafc;border-bottom:1px solid #f1f5f9;padding:14px 18px;">
+                        <h5 class="modal-title mb-0" style="font-size:15px;font-weight:700;color:#0f172a;">Dokumentasi Kegiatan</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body text-center p-3">
+                        <img id="modalImage" src="" alt="Dokumentasi Kegiatan" class="img-fluid rounded" style="max-height:75vh;object-fit:contain;">
                     </div>
                 </div>
             </div>
@@ -740,6 +762,14 @@
 
     @push('scripts')
         <script>
+            function showImageModal(src) {
+                var modalImage = document.getElementById('modalImage');
+                var imageModalEl = document.getElementById('imageModal');
+                if (!modalImage || !imageModalEl) return;
+                modalImage.src = src;
+                bootstrap.Modal.getOrCreateInstance(imageModalEl).show();
+            }
+
             function showJournalDetail(id) {
                 // Reset modal content with loading indicator
                 document.getElementById('journalDetailContent').innerHTML = `

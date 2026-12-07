@@ -63,7 +63,7 @@
                         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                     </div>
                     @endif
-                
+
                     <div class="table-responsive text-nowrap">
                         <table class="table table-hover">
                             <thead>
@@ -83,7 +83,7 @@
                                 <tr>
                                     <td>{{ ($paginated->firstItem() ?? 0) + $index }}</td>
                                     <td>{{ $item->user->name }}</td>
-                                    <td>{{ $item->user->dataPribadi->kelas->kelas ?? '-' }}{{ $item->user->dataPribadi->kelas->name_kelas ?? '-' }}</td>
+                                    <td>{{ $item->user->dataPribadi->kelas->name_kelas ?? '-' }}</td>
                                     <td>
                                         @if($item->tipe == 'usulan')
                                             {{ $item->nama }}
@@ -112,19 +112,19 @@
                                 @endforeach
                             </tbody>
                         </table>
-                
+
                         <!-- Pagination di sini -->
                         <div class="d-flex justify-content-end mt-4">
                             {{ $paginated->links('pagination::bootstrap-5') }}
                         </div>
                     </div>
-                
+
                     <div class="d-flex justify-content mt-3 mb-2">
                         <a href="{{ route('review.usulan')}}" class="btn btn-back shadow-sm">
                             Kembali
                         </a>
                     </div>
-                </div>                
+                </div>
             </div>
         </div>
     </div>

@@ -18,14 +18,14 @@
                 background-color: #7e7dfb;
                 color: white;
                 transform: translateY(-3px);
-                box-shadow: 0 12px 24px rgba(0, 0, 0, 0.25); 
+                box-shadow: 0 12px 24px rgba(0, 0, 0, 0.25);
             }
 
             .btn-back:active, .btn-reset:hover {
                 color: white;
-                background-color: #6b6bfa !important; 
-                transform: translateY( 3px); 
-                box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2); 
+                background-color: #6b6bfa !important;
+                transform: translateY( 3px);
+                box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
             }
 
             .btn-reset {
@@ -60,7 +60,7 @@
                                     {{ session('success') }}
                                     <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                                 </div>
-                            @endif  
+                            @endif
                             <div class="table-responsive text-nowrap">
                                 <table class="table table-hover">
                                     <thead>
@@ -79,7 +79,7 @@
                                             <tr>
                                                 <td>{{ $paginated->firstItem() + $index }}</td>
                                                 <td>{{ $item->user->name }}</td>
-                                                <td>{{ $item->user->dataPribadi->kelas->kelas ?? '-' }} {{ $item->user->dataPribadi->kelas->name_kelas ?? '-' }}</td>
+                                                <td> {{ $item->user->dataPribadi->kelas->name_kelas ?? '-' }}</td>
                                                 <td>
                                                     {{ $item->nama ?? ($item->iduka->nama ?? '-') }}
                                                 </td>
@@ -102,15 +102,15 @@
                                         @endforelse
                                     </tbody>
                                 </table>
-                            
+
                                 <div class="d-flex justify-content-end mt-3">
                                     {{ $paginated->links('pagination::bootstrap-5') }}
                                 </div>
-                            
+
                                 <div class="d-flex justify-content-start mt-3">
                                     <a href="{{ route('review.usulan') }}" class="btn btn-back shadow-sm">Kembali</a>
                                 </div>
-                            </div>                            
+                            </div>
                         </div>
                     </div>
                 </div>

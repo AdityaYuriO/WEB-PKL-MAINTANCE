@@ -1,4 +1,4 @@
-﻿@extends('layout.main')
+@extends('layout.main')
 
 @section('content')
     <div class="container">
@@ -57,12 +57,12 @@
                     aria-labelledby="detailModalLabel{{ $pembimbing->id }}" aria-hidden="true">
                     <div class="modal-dialog modal-xl">
                         <div class="modal-content" style="border-radius: 15px;">
-                            <div class="modal-header bg-primary text-white"
+                            <div class="modal-header bg-primary text-white detail-pembimbing-modal-header"
                                 style="border-top-left-radius: 15px; border-top-right-radius: 15px;">
                                 <h5 class="modal-title fw-bold" id="detailModalLabel{{ $pembimbing->id }}">
                                     <i class="fas fa-user-tie me-2"></i> Detail Pembimbing
                                 </h5>
-                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                                <button type="button" class="btn-close modal-close-light" data-bs-dismiss="modal"
                                     aria-label="Close"></button>
                             </div>
 
@@ -88,6 +88,7 @@
                                                 <table class="table table-bordered align-middle">
                                                     <thead class="table-light">
                                                         <tr>
+                                                            <th>No</th>
                                                             <th>Nama</th>
                                                             <th>Kelas</th>
                                                             <th>Jurusan</th>
@@ -96,8 +97,12 @@
                                                         </tr>
                                                     </thead>
                                                     <tbody>
+                                                        @php $no = 0; @endphp
                                                         @foreach ($pembimbing->siswas as $s)
+                                                        @if ($s->status == "aktif")
                                                             <tr>
+                                                                @php $no++; @endphp
+                                                                <td>{{ $no }}</td>
                                                                 <td>{{ $s->name }}</td>
                                                                 <td>{{ $s->kelas->kelas ?? '-' }}</td>
                                                                 <td>{{ $s->kelas->name_kelas ?? '-' }}</td>
@@ -116,6 +121,7 @@
                                                                     </form>
                                                                 </td>
                                                             </tr>
+                                                            @endif
                                                         @endforeach
                                                     </tbody>
                                                 </table>
@@ -132,9 +138,9 @@
                                         </h6>
                                         <form action="{{ route('pembimbing.store', $pembimbing->id) }}" method="POST">
                                             @csrf
-                                            <div class="row g-2">
-                                                <div class="col-md-8">
-                                                    <div class="mb-3">
+                                            <div class="row g-2 align-items-end">
+                                                <div class="col-md-8 mb-3">
+                                                    <div>
                                                         <label for="siswa_id" class="form-label fw-bold text-secondary">
                                                             Pilih Siswa
                                                         </label>
@@ -142,11 +148,9 @@
                                                             class="form-select select2" required>
                                                             <option value="">-- Pilih siswa --</option>
                                                             @foreach ($siswas as $s)
+                                                                @if ( $s->status == "aktif" )
                                                                 <option value="{{ $s->id }}">
                                                                     {{ $s->name }}
-                                                                    @if ($s->kelas)
-                                                                        - {{ $s->kelas->kelas }}
-                                                                    @endif
                                                                     @if ($s->kelas)
                                                                         - {{ $s->kelas->name_kelas }}
                                                                     @endif
@@ -154,13 +158,14 @@
                                                                         - {{ $s->iduka->nama_iduka }}
                                                                     @endif
                                                                 </option>
+                                                                @endif
                                                             @endforeach
                                                         </select>
                                                     </div>
 
 
                                                 </div>
-                                                <div class="col-md-4">
+                                                <div class="col-md-4 mb-3">
                                                     <button type="submit" class="btn btn-success w-100">
                                                         <i class="fas fa-plus me-2"></i> Tambah
                                                     </button>
@@ -171,12 +176,6 @@
                                 </div>
                             </div>
 
-                            <div class="modal-footer">
-                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"
-                                    style="border-radius: 10px;">
-                                    <i class="fas fa-times me-2"></i> Tutup
-                                </button>
-                            </div>
                         </div>
                     </div>
                 </div>
@@ -205,4 +204,3 @@
             });
         </script>
     @endpush
-

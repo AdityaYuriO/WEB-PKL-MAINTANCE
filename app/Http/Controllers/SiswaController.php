@@ -14,16 +14,20 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class SiswaController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
+        // Default hanya tampilkan siswa aktif. Tambah ?status=alumni di URL untuk lihat data alumni.
+        $status = $request->get('status', 'aktif');
+
         $siswa = User::where('role', 'siswa')
+                ->where('status', $status)
                 ->with(['kelas', 'konke'])
                 ->orderBy('created_at', 'desc') // Urutkan berdasarkan created_at descending
                 ->paginate(10);
         $konke = Konke::all();
         $kelas = Kelas::all();
-    
-        return view('siswa.datasiswa.datasiswa', compact('siswa', 'konke', 'kelas'));
+
+        return view('siswa.datasiswa.datasiswa', compact('siswa', 'konke', 'kelas', 'status'));
     }
 
     // public function showSiswa($id) {
@@ -41,7 +45,7 @@ class SiswaController extends Controller
         $dataPribadi = User::with('dataPribadi')->where('id', Auth::id())->first();
         return view('siswa.datasiswa.detailSiswa', compact('siswa', 'dataPribadi', 'konke', 'kelas'));
     }
-    
+
 
 
     public function create()
@@ -85,7 +89,7 @@ class SiswaController extends Controller
             'konke_id' => 'required|exists:konkes,id',
             'email' => "required|email|unique:users,email,$id",
             'password' => 'nullable|min:6',
-            
+
         ]);
 
         $siswa = User::findOrFail($id);
@@ -126,23 +130,23 @@ class SiswaController extends Controller
     public function dataPribadi()
     {
         $siswa = User::where('role', 'siswa')
-            ->with(['dataPribadi', 'kelas', 'konke']) 
+            ->with(['dataPribadi', 'kelas', 'konke'])
             ->get();
 
         return view('admin.datasiswa.detailSiswa', compact('siswa', 'kelas', 'konke'));
     }
-    
+
 
     public function downloadTemplate(): BinaryFileResponse
 {
     $templatePath = public_path('templates/template_siswa.xlsx');
-    
+
     // Jika file belum ada, buat secara dinamis
     if (!file_exists($templatePath)) {
         $spreadsheet = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
         $sheet = $spreadsheet->getActiveSheet();
-        
-        
+
+
         // Contoh data (baris 2)
         $sheet->setCellValue('A2', 'John Doe');
         $sheet->setCellValue('B2', '123456');
@@ -162,7 +166,7 @@ public function updateSiswa(Request $request, $id)
 {
     // Temukan siswa
     $siswa = User::findOrFail($id);
-    
+
     // Update berdasarkan tipe data yang dikirim
     if ($request->has('name')) { // Jika ada field data pribadi
         $request->validate([

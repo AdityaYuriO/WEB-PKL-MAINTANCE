@@ -148,7 +148,7 @@
             <p>Kawali – Kabupaten Ciamis 46253</p>
         </div>
         <hr>
-        <h5><u>SURAT PENGAJUAN MENCARI TEMPAT PKL TP 2025/2026</u></h5>
+        <h5><u>SURAT PENGAJUAN MENCARI TEMPAT PKL TP 2026/2027</u></h5>
     </div>
 
     <table>
@@ -174,7 +174,7 @@
         </tr>
     </table>
 
-    <p style="text-align: justify;">Mengajukan tempat Praktik Kerja Lapangan (PKL) Tahun pelajaran 2025/2026, di :</p>
+    <p style="text-align: justify;">Mengajukan tempat Praktik Kerja Lapangan (PKL) Tahun pelajaran 2026/2027, di :</p>
 
     <table>
         <tr>
@@ -195,7 +195,7 @@
     </table>
     <p style="text-align: justify;">Demikian ajuan ini, untuk dipergunakan sebagaimana mestinya.</p>
     <br>
-    <p style="text-align: right; margin-right: 75px;">Kawali, .............2025</p>
+    <p style="text-align: right; margin-right: 75px;">Kawali, ............. {{ date('Y') }}</p>
 
     <br><br><br>
 
@@ -214,7 +214,7 @@
                     <strong>{{ $dataPribadi->ttd_ortu_nama }}</strong>
                 @endif
             </td>
-
+<td width="33%">&nbsp;</td>
             <td width="33%">
                 Yang Mengajukan,<br>
                 Siswa<br><br><br><br>
@@ -223,16 +223,16 @@
         </tr>
 
         <tr>
-            <td colspan="2"><br><br></td>
+            <td colspan="3"><br><br></td>
         </tr>
 
         <tr>
-            <td colspan="2">
+            <td colspan="3" width="100%">
                 Menyetujui,<br>
                 Ketua KK {{ $singkatanJurusan }}<br><br><br>
                 @if (isset($kaprog))
                     <strong>{{ $kaprog->name }}</strong><br>
-                    NIP: {{ $kaprog->nip ?? '-' }}
+                    NIP: {{ $kaprog->guru->nip ?? '-' }}
                 @else
                     <strong>(...........................................)</strong><br>
                     NIP: .........................................

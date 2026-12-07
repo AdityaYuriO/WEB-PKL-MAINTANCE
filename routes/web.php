@@ -45,6 +45,7 @@ use App\Http\Controllers\SiswaController;
 use App\Http\Controllers\KaprogController;
 use App\Http\Controllers\ProkerController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\RateHubRatingController;
 use App\Http\Controllers\HakAksesController;
 use App\Http\Controllers\IdukaAtpController;
 use App\Http\Controllers\PembimbingController;
@@ -69,7 +70,17 @@ Route::get('/PKL SMKN 1 Kawali', function () {
     if (Auth::check()) {
         return redirect()->route(Auth::user()->role . '.dashboard');
     }
-    return view('landing.landing');
+
+    $landingCounts = \App\Models\User::where('status', 'aktif')
+        ->whereIn('role', ['siswa', 'iduka'])
+        ->selectRaw('role, COUNT(*) as total')
+        ->groupBy('role')
+        ->pluck('total', 'role');
+
+    return view('landing.landing', [
+        'totalSiswaAktif' => (int) $landingCounts->get('siswa', 0),
+        'totalMitraAktif' => (int) $landingCounts->get('iduka', 0),
+    ]);
 });
 
 Route::get('/', function () {
@@ -179,6 +190,11 @@ Route::middleware(['auth', 'hakakses:siswa'])->group(function () {
     Route::delete('/jurnal/{jurnal}', [JournalController::class, 'destroy'])->name('jurnal.destroy');
     Route::get('/jurnal/riwayat', [JournalController::class, 'riwayat'])->name('jurnal.riwayat');
 });
+
+// Proxy pengiriman rating widget RateHub (session siswa WebPKL -> server-to-server RateHub)
+Route::post('/api/ratehub/rating', [RateHubRatingController::class, 'store'])
+    ->middleware(['auth', 'throttle:30,1'])
+    ->name('ratehub.rating.store');
 
 
 

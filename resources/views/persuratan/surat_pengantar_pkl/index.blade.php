@@ -49,7 +49,7 @@
                                 <div class="text-muted" style="font-size: 14px;">{{ $i->alamat }}</div>
                                 <div class="mt-1" style="font-size: 13px;">
                                     <span class="badge bg-info">
-                                        {{ $i->siswa->count() }} Siswa
+                                        {{ $i->siswa->where('status', 'aktif')->count() }} Siswa
                                     </span>
                                 </div>
                                 @if ($i->rekomendasi == 1)
@@ -109,11 +109,13 @@
                                                 </thead>
                                                 <tbody>
                                                     @foreach ($i->siswa as $index => $s)
+                                                    @if ( $s->status == "aktif")
                                                         <tr>
                                                             <td>{{ $index + 1 }}</td>
                                                             <td>{{ $s->name }}</td>
                                                             <td>{{ $s->email }}</td>
                                                         </tr>
+                                                    @endif
                                                     @endforeach
                                                 </tbody>
                                             </table>
@@ -122,8 +124,8 @@
                                 </div>
 
                                 <div class="modal-footer">
-                                    <button type="button" class="btn btn-secondary btn-sm"
-                                        data-bs-dismiss="modal">Tutup</button>
+                                    {{-- <button type="button" class="btn btn-secondary btn-sm"
+                                        data-bs-dismiss="modal">Tutup</button> --}}
                                 </div>
                             </div>
                         </div>
@@ -163,4 +165,3 @@
         }
     </style>
 @endsection
-

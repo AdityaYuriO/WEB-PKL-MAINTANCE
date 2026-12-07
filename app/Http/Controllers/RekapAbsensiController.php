@@ -69,10 +69,21 @@ class RekapAbsensiController extends Controller
     }
 
     public function index(Request $request)
-    {
-        return view('rekap_absensi.index');
-    }
+{
+    $startDate = $request->input('start_date', '2026-11-02');
+    $endDate = $request->input('end_date', '2027-03-02');
 
+    $user = Auth::user();
+    $kaprogKonkeId = ($user && $user->role === 'kaprog')
+        ? ($user->konke_id ?? null)
+        : null;
+
+    return view('rekap_absensi.index', compact(
+        'startDate',
+        'endDate',
+        'kaprogKonkeId'
+    ));
+}
    public function data(Request $request)
     {
         $user = Auth::user();

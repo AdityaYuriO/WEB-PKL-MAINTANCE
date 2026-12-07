@@ -13,17 +13,17 @@
             @media (max-width: 768px) {
                 .table th:nth-child(2),
                 .table td:nth-child(2) {
-                    min-width: 180px; 
-                    max-width: 100%; 
-                    white-space: normal; 
+                    min-width: 180px;
+                    max-width: 100%;
+                    white-space: normal;
                     word-wrap: break-word;
                     overflow-wrap: break-word;
                 }
-                .table th:nth-child(5), 
+                .table th:nth-child(5),
                 .table td:nth-child(5) {
-                    min-width: 180px; 
+                    min-width: 180px;
                     max-width: 100%;
-                    white-space: normal; 
+                    white-space: normal;
                     word-wrap: break-word;
                     overflow-wrap: break-word;
                 }
@@ -35,7 +35,7 @@
     <body>
         <div class="container-fluid">
             <div class="content-wrapper">
-                
+
                 <div class="container-xxl flex-grow-1 container-p-y">
                     <div class="row">
 
@@ -43,18 +43,18 @@
                             <div class="card-body">
                                 <div class="d-flex justify-content-between align-items-center mb-2">
                                     <h5 class="mb-0">Data Siswa</h5>
-                                
+
                                     {{-- Desktop View --}}
                                     <div class="d-none d-md-flex gap-2">
                                         <a href="{{ route('siswa.download-template') }}" class="btn btn-success btn-sm">
                                             <i class="bi bi-download"></i>
                                         </a>
-                                
+
                                         <button type="button" class="btn btn-warning btn-sm"
                                             data-bs-toggle="modal" data-bs-target="#searchModal">
                                             <i class="bi bi-search"></i>
                                         </button>
-                                
+
                                         @if(in_array(auth()->user()->role, ['hubin', 'guru']))
                                             <div class="dropdown">
                                                 <button class="btn btn-sm btn-primary dropdown-toggle" type="button" data-bs-toggle="dropdown">
@@ -79,7 +79,7 @@
                                             </div>
                                         @endif
                                     </div>
-                                
+
                                     {{-- Mobile View --}}
                                     <div class="d-flex d-md-none">
                                         <div class="dropdown">
@@ -97,7 +97,7 @@
                                                         <i class="bi bi-search me-1"></i> Search
                                                     </button>
                                                 </li>
-                                
+
                                                 @if(in_array(auth()->user()->role, ['hubin', 'guru']))
                                                     <li>
                                                         <button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#tambahSiswaModal">
@@ -117,7 +117,7 @@
                                             </ul>
                                         </div>
                                     </div>
-                                </div>                                                              
+                                </div>
                             </div>
                         </div>
 
@@ -169,7 +169,7 @@
                                                     <td>{{ $siswa->firstItem() + $loop->index }}</td>                                                    <td>{{ $s->name }}</td>
                                                     <td>{{ $s->nip }}</td>
                                                     <td>
-                                                        {{ optional($s->kelas)->kelas ?? '-' }} {{ optional($s->kelas)->name_kelas ?? '-' }}
+                                                        {{ optional($s->kelas)->name_kelas ?? '-' }}
                                                         <small class="text-muted d-block">ID : {{ $s->kelas_id ?? '-' }}</small>
                                                     </td>
                                                     <td>{{ optional($s->konke)->name_konke ?? '-' }}
@@ -177,14 +177,14 @@
                                                     </td>
                                                     <td></td>
                                                     <td>
-                                                        <div class="d-flex gap-1 justify-content-center flex-nowrap">
+                                                        <div class="d-flex gap-2 justify-content-center flex-nowrap">
                                                             @if(in_array(auth()->user()->role, ['hubin', 'guru', 'kaprog']))
                                                             <button class="btn btn-warning btn-sm d-flex align-items-center"
                                                                 data-bs-toggle="modal" data-bs-target="#editSiswaModal{{ $s->id }}">
                                                                 <i class="bi bi-pen"></i>
                                                             </button>
                                                             @endif
-                                                          
+
                                                              @if (auth()->user()->role == 'kaprog')
                                                             <a href="{{ route('kaprog.siswa.detail', $s->id) }}" class="btn btn-info btn-sm d-flex align-items-center">
                                                                 <i class="fas fa-eye"></i>
@@ -203,15 +203,15 @@
                                                                 @csrf
                                                                 @method('DELETE')
                                                                 <button type="submit" class="btn btn-danger btn-sm d-flex align-items-center">
-                                                                    <i class="fas fa-trash-alt3"></i>
+                                                                    <i class="fas fa-trash"></i>
                                                                 </button>
-                                                            </form>           
-                                                            @endif                                                 
+                                                            </form>
+                                                            @endif
                                                         </div>
-                                                    </td>                                                                                                        
+                                                    </td>
                                                 </tr>
 
-                                                
+
                                                 {{-- Modal Edit Siswa --}}
                                                 <div class="modal fade" id="editSiswaModal{{ $s->id }}"
                                                     tabindex="-1" aria-labelledby="editSiswaModalLabel"
@@ -246,8 +246,8 @@
                                                                             @foreach ($kelas as $kls)
                                                                                 <option value="{{ $kls->id }}"
                                                                                     {{ $s->kelas_id == $kls->id ? 'selected' : '' }}>
-                                                                                    {{ $kls->kelas }}
-                                                                                    {{ $kls->name_kelas }}  
+                                                                                    {{-- {{ $kls->kelas }} --}}
+                                                                                    {{ $kls->name_kelas }}
                                                                                 </option>
                                                                             @endforeach
                                                                         </select>
@@ -324,14 +324,14 @@
                     <div class="modal-body">
                         <div class="mb-3">
                             <label class="form-label">Nama Lengkap Siswa*</label>
-                            <input type="text" class="form-control" name="name" value="{{ old('name') }}" placeholder="Masukkan Nama Lengkap Siswa" required>                                                                        
+                            <input type="text" class="form-control" name="name" value="{{ old('name') }}" placeholder="Masukkan Nama Lengkap Siswa" required>
                             <small class="form-text text-muted"><i>Nama lengkap ini akan tercatat di sistem, pastikan sudah benar!</i></small>
-                           
+
                             @error('name')
                                 <div class="text-danger">{{ $message }}</div>
                             @enderror
                         </div>
-                
+
                         <div class="mb-3">
                             <label class="form-label">NIS*</label>
                             <input type="text" class="form-control" name="nip" value="{{ old('nip') }}" placeholder="Masukkan NISN" required>
@@ -340,14 +340,13 @@
                                 <div class="text-danger">{{ $message }}</div>
                             @enderror
                         </div>
-                
+
                         <div class="mb-3">
                             <label class="form-label">Kelas</label>
                             <select class="form-control" name="kelas_id" required>
                                 <option value="">Pilih Kelas</option>
                                 @foreach ($kelas as $kls)
-                                    <option value="{{ $kls->id }}" {{ old('kelas_id') == $kls->id ? 'selected' : '' }}>
-                                        {{ $kls->kelas }} {{ $kls->name_kelas }}
+                                    <option value="{{ $kls->id }}" {{ old('kelas_id') == $kls->id ? 'selected' : '' }}> {{ $kls->name_kelas }}
                                     </option>
                                 @endforeach
                             </select>
@@ -356,7 +355,7 @@
                                 <div class="text-danger">{{ $message }}</div>
                             @enderror
                         </div>
-                
+
                         <div class="mb-3">
                             <label class="form-label">Konsentrasi Keahlian*</label>
                             <select class="form-control" name="konke_id" required>
@@ -371,7 +370,7 @@
                                 <div class="text-danger">{{ $message }}</div>
                             @enderror
                         </div>
-                
+
                         <div class="mb-3">
                             <label class="form-label">Email*</label>
                             <input type="email" class="form-control" name="email" value="{{ old('email') }}" placeholder="Masukkan Email" required>
@@ -380,7 +379,7 @@
                                 <div class="text-danger">{{ $message }}</div>
                             @enderror
                         </div>
-                
+
                         <div class="mb-3">
                             <label class="form-label">Password*</label>
                             <div class="input-group">
@@ -398,7 +397,7 @@
                         </div>
 
                     </div>
-                
+
                     <div class="modal-footer">
                         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
                         <button type="submit" class="btn btn-primary">Simpan</button>
@@ -407,12 +406,12 @@
             </div>
         </div>
     </div>
-    
+
     @include('siswa.datasiswa.createSiswa')
     @include('siswa.datasiswa.editSiswa')
 
     </html>
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script> 
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             // Toggle password visibility
@@ -421,7 +420,7 @@
                     const targetId = this.getAttribute('data-target');
                     const input = document.getElementById(targetId);
                     const icon = this.querySelector('i');
-                    
+
                     if (input) {
                         if (input.type === 'password') {
                             input.type = 'text';

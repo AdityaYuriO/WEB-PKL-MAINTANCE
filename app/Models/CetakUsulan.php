@@ -20,14 +20,19 @@ class CetakUsulan extends Model
     {
         return $this->belongsTo(DataPribadi::class, 'siswa_id', 'user_id');
     }
-    
- 
+
+    public function user()
+    {
+        return $this->belongsTo(User::class, 'siswa_id');
+    }
+
+
 
     public function iduka()
     {
         return $this->belongsTo(Iduka::class, 'iduka_id', 'id');
     }
-    
+
     public function pembimbingpkl()
 {
     return $this->belongsTo(Pembimbing::class, 'user_id', 'user_id');
@@ -42,6 +47,6 @@ public function suratPengantar()
     return $this->belongsTo(SuratPengantar::class);
 }
 
-    
+
 
 }

@@ -51,8 +51,10 @@ class LaporanIduka extends Controller
      */
     public function exportExcel($id)
     {
-        $iduka = Iduka::with(['siswa.kelas'])->findOrFail($id);
-
+        $iduka = Iduka::with(['siswa' => function ($query) {
+                $query->where('status', 'aktif'); // Filter siswa yang statusnya aktif
+            }, 'siswa.kelas'])
+            ->findOrFail($id);
         return Excel::download(
             new LaporanIdukaExport($iduka),
             'laporan_iduka_' . $iduka->nama . '.xlsx'

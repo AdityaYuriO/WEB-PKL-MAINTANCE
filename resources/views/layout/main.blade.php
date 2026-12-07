@@ -58,16 +58,546 @@
     <script src="{{ asset('snet/assets/vendor/js/helpers.js') }}"></script>
     <script src="{{ asset('snet/assets/js/config.js') }}"></script>
 
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
     <!-- Custom App CSS -->
     <link rel="stylesheet" href="{{ asset('css/app.css') }}">
+
+    <!-- SweetAlert2 Global Design Override -->
+    <link rel="stylesheet" href="{{ asset('css/swal-custom.css') }}?v={{ filemtime(public_path('css/swal-custom.css')) }}">
+
+    @if (auth()->check() && auth()->user()->role === 'siswa')
+        <!-- Sidebar Siswa (Desktop Only >= 1200px) -->
+        <link rel="stylesheet" href="{{ asset('css/sidebar-siswa.css') }}">
+        <script>
+            (function () {
+                try {
+                    if (window.innerWidth >= 1200 && localStorage.getItem('webpkl_siswa_sidebar_collapsed') === '1') {
+                        document.documentElement.classList.add('siswa-sidebar-collapsed');
+                    }
+                } catch (e) {}
+            })();
+        </script>
+    @elseif (auth()->check() && auth()->user()->role === 'guru')
+        <!-- Sidebar Guru (Desktop Only >= 1200px) -->
+        <link rel="stylesheet" href="{{ asset('css/sidebar-guru.css') }}">
+        <script>
+            (function () {
+                try {
+                    if (window.innerWidth >= 1200 && localStorage.getItem('webpkl_guru_sidebar_collapsed') === '1') {
+                        document.documentElement.classList.add('guru-sidebar-collapsed');
+                    }
+                } catch (e) {}
+            })();
+        </script>
+    @endif
+
+    <style>
+        #layout-navbar .navbar-notif-dropdown {
+            display: flex;
+            align-items: center;
+        }
+        #layout-navbar .navbar-notif-btn {
+            position: relative;
+            width: 36px;
+            height: 36px;
+            padding: 0 !important;
+            border-radius: 9999px;
+            border: 1px solid #e2e8f0;
+            background-color: #f8fafc;
+            color: #475569;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+        }
+        #layout-navbar .navbar-notif-btn::after {
+            display: none !important;
+        }
+        #layout-navbar .navbar-notif-btn:hover,
+        #layout-navbar .navbar-notif-btn[aria-expanded="true"] {
+            background-color: #eff6ff;
+            border-color: #bfdbfe;
+            color: #2563eb;
+        }
+        #layout-navbar .navbar-notif-btn:focus-visible {
+            outline: 2px solid #93c5fd;
+            outline-offset: 2px;
+        }
+        #layout-navbar .navbar-notif-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            min-width: 18px;
+            height: 18px;
+            padding: 0 5px;
+            border-radius: 9999px;
+            background-color: #ef4444;
+            border: 2px solid #ffffff;
+            color: #ffffff;
+            font-size: 10px;
+            font-weight: 700;
+            line-height: 14px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+        }
+        #layout-navbar .navbar-nav .nav-item.navbar-notif-dropdown .navbar-notif-menu {
+            position: absolute;
+            top: calc(100% + 10px);
+            right: 0;
+            left: auto;
+            width: 360px;
+            max-width: calc(100vw - 24px);
+            padding: 0 !important;
+            margin: 0 !important;
+            background-color: #ffffff;
+            border: 1px solid #e2e8f0 !important;
+            border-radius: 14px !important;
+            box-shadow: 0 12px 32px rgba(15, 23, 42, 0.12), 0 4px 10px rgba(15, 23, 42, 0.05) !important;
+            overflow: hidden;
+            z-index: 1090;
+        }
+        #layout-navbar .navbar-notif-header {
+            padding: 13px 16px;
+            border-bottom: 1px solid #e2e8f0;
+            background-color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        #layout-navbar .navbar-notif-title {
+            margin: 0;
+            font-size: 14px;
+            font-weight: 700;
+            color: #0f172a;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+        }
+        #layout-navbar .navbar-notif-count-pill {
+            padding: 3px 9px;
+            border-radius: 9999px;
+            background-color: #eff6ff;
+            border: 1px solid #bfdbfe;
+            color: #1d4ed8;
+            font-size: 11px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        #layout-navbar .navbar-notif-count-pill.is-read {
+            background-color: #f1f5f9;
+            border-color: #e2e8f0;
+            color: #64748b;
+        }
+        #layout-navbar .navbar-notif-list {
+            max-height: 340px;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+        }
+        #layout-navbar .navbar-notif-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 11px;
+            padding: 12px 16px;
+            border-bottom: 1px solid #f1f5f9;
+            background-color: #ffffff;
+            text-decoration: none;
+            color: inherit;
+            transition: background-color 0.15s ease;
+        }
+        #layout-navbar .navbar-notif-item:last-child {
+            border-bottom: none;
+        }
+        #layout-navbar .navbar-notif-item.is-unread {
+            background-color: #eff6ff;
+        }
+        #layout-navbar a.navbar-notif-item:hover {
+            background-color: #f8fafc;
+        }
+        #layout-navbar a.navbar-notif-item.is-unread:hover {
+            background-color: #e0edff;
+        }
+        #layout-navbar .navbar-notif-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            background-color: #f1f5f9;
+            color: #64748b;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            margin-top: 1px;
+        }
+        #layout-navbar .navbar-notif-item.is-unread .navbar-notif-icon {
+            background-color: #dbeafe;
+            color: #2563eb;
+        }
+        #layout-navbar .navbar-notif-content {
+            flex: 1;
+            min-width: 0;
+        }
+        #layout-navbar .navbar-notif-item-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: #0f172a;
+            margin: 0 0 2px;
+            line-height: 1.35;
+            overflow-wrap: anywhere;
+        }
+        #layout-navbar .navbar-notif-item-msg {
+            margin: 0;
+            font-size: 12.5px;
+            font-weight: 400;
+            color: #475569;
+            line-height: 1.45;
+            overflow-wrap: anywhere;
+            word-break: break-word;
+        }
+        #layout-navbar .navbar-notif-item.is-unread .navbar-notif-item-msg {
+            font-weight: 500;
+            color: #1e293b;
+        }
+        #layout-navbar .navbar-notif-meta {
+            margin-top: 5px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            font-size: 11px;
+            color: #64748b;
+        }
+        #layout-navbar .navbar-notif-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-weight: 600;
+            color: #2563eb;
+        }
+        #layout-navbar .navbar-notif-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 9999px;
+            background-color: #2563eb;
+            flex-shrink: 0;
+        }
+        #layout-navbar .navbar-notif-empty {
+            padding: 28px 20px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            background-color: #ffffff;
+        }
+        #layout-navbar .navbar-notif-empty-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 9999px;
+            background-color: #f1f5f9;
+            border: 1px solid #e2e8f0;
+            color: #94a3b8;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        #layout-navbar .navbar-notif-empty-title {
+            margin: 0;
+            font-size: 13.5px;
+            font-weight: 600;
+            color: #334155;
+        }
+        #layout-navbar .navbar-notif-empty-desc {
+            margin: 0;
+            font-size: 12px;
+            color: #64748b;
+            line-height: 1.45;
+            max-width: 240px;
+        }
+        @media (max-width: 1199.98px) {
+            body.role-siswa #layout-navbar .navbar-notif-dropdown,
+            body.role-guru #layout-navbar .navbar-notif-dropdown {
+                margin-right: 8px;
+            }
+        }
+        @media (max-width: 767.98px) {
+            #layout-navbar .navbar-nav .nav-item.navbar-notif-dropdown .navbar-notif-menu {
+                position: absolute !important;
+                top: calc(100% + 8px) !important;
+                left: 0 !important;
+                right: 0 !important;
+                width: 100% !important;
+                min-width: 0 !important;
+                max-width: 100% !important;
+                margin-top: 0 !important;
+                transform: none !important;
+            }
+            #layout-navbar .navbar-notif-list {
+                max-height: 60vh;
+            }
+        }
+    </style>
 </head>
 
-<body>
+<body class="{{ auth()->check() ? 'role-' . auth()->user()->role : '' }}">
+
+@if (auth()->check() && auth()->user()->role == 'siswa')
+<div id="pkl-page-loader" aria-hidden="true" aria-label="Memuat halaman">
+    <div class="pkl-loader-backdrop"></div>
+    <div class="pkl-loader-center" role="status" aria-live="polite">
+        <span class="visually-hidden">Memuat halaman...</span>
+        <div class="pkl-wandering-eyes">
+            <div class="pkl-eye">
+                <div class="pkl-eye-pupil"></div>
+            </div>
+            <div class="pkl-eye">
+                <div class="pkl-eye-pupil"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+#pkl-page-loader {
+    --pkl-loader-bg: rgba(248, 250, 252, 0.80);
+    --pkl-eye-bg: #ffffff;
+    --pkl-eye-border: #cbd5e1;
+    --pkl-pupil-bg: #0f172a;
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+    display: none;
+    pointer-events: all;
+    opacity: 0;
+    transition: opacity 0.18s ease;
+}
+#pkl-page-loader.pkl-loader-visible {
+    opacity: 1;
+}
+#pkl-page-loader.pkl-loader-hiding {
+    opacity: 0;
+    pointer-events: none;
+}
+
+@media (prefers-color-scheme: dark) {
+    #pkl-page-loader {
+        --pkl-loader-bg: rgba(15, 23, 42, 0.78);
+        --pkl-eye-bg: #1e293b;
+        --pkl-eye-border: #475569;
+        --pkl-pupil-bg: #f8fafc;
+    }
+}
+html.dark-style #pkl-page-loader,
+[data-bs-theme="dark"] #pkl-page-loader {
+    --pkl-loader-bg: rgba(15, 23, 42, 0.78);
+    --pkl-eye-bg: #1e293b;
+    --pkl-eye-border: #475569;
+    --pkl-pupil-bg: #f8fafc;
+}
+
+.pkl-loader-backdrop {
+    position: absolute;
+    inset: 0;
+    background-color: var(--pkl-loader-bg);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+}
+
+.pkl-loader-center {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.pkl-wandering-eyes,
+.pkl-eye,
+.pkl-eye-pupil {
+    box-sizing: border-box;
+}
+.pkl-wandering-eyes {
+    width: 108px;
+    height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+}
+
+.pkl-eye {
+    width: 46px;
+    height: 48px;
+    border-radius: 9999px;
+    background-color: var(--pkl-eye-bg);
+    border: 2px solid var(--pkl-eye-border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    position: relative;
+    transform-origin: center center;
+    will-change: transform;
+    animation: pkl-eye-blink 3.2s ease-in-out infinite;
+}
+
+.pkl-eye-pupil {
+    width: 16px;
+    height: 16px;
+    border-radius: 9999px;
+    background-color: var(--pkl-pupil-bg);
+    will-change: transform;
+    animation: pkl-pupil-wander 2.8s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+}
+
+@keyframes pkl-pupil-wander {
+    0%   { transform: translate(0px, 0px); }
+    10%  { transform: translate(8px, -6px); }
+    24%  { transform: translate(8px, -6px); }
+    35%  { transform: translate(-9px, -2px); }
+    49%  { transform: translate(-9px, -2px); }
+    60%  { transform: translate(6px, 8px); }
+    72%  { transform: translate(-6px, 7px); }
+    84%  { transform: translate(0px, 0px); }
+    100% { transform: translate(0px, 0px); }
+}
+
+@keyframes pkl-eye-blink {
+    0%, 42%, 50%, 88%, 96%, 100% {
+        transform: scaleY(1);
+    }
+    46%, 92% {
+        transform: scaleY(0.1);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pkl-eye,
+    .pkl-eye-pupil {
+        animation: none;
+    }
+}
+</style>
+
+<script>
+(function() {
+    'use strict';
+
+    var loader   = document.getElementById('pkl-page-loader');
+    var hideTimer = null;
+    var HIDE_DELAY = 180;
+
+    function showLoader() {
+        if (!loader) return;
+        clearTimeout(hideTimer);
+        loader.classList.remove('pkl-loader-hiding');
+        loader.style.display = 'block';
+        loader.getBoundingClientRect();
+        loader.classList.add('pkl-loader-visible');
+    }
+    function hideLoader() {
+        if (!loader) return;
+        clearTimeout(hideTimer);
+        loader.classList.add('pkl-loader-hiding');
+        loader.classList.remove('pkl-loader-visible');
+        hideTimer = setTimeout(function() {
+            loader.style.display = 'none';
+            loader.classList.remove('pkl-loader-hiding');
+        }, HIDE_DELAY);
+    }
+
+    function isSamePage(href) {
+        try {
+            var target = new URL(href, window.location.href);
+            return target.href === window.location.href;
+        } catch (e) { return false; }
+    }
+
+    function isInternalLink(href) {
+        try {
+            var target = new URL(href, window.location.href);
+            return target.origin === window.location.origin;
+        } catch (e) { return false; }
+    }
+
+    function attachLinkInterceptors() {
+        document.addEventListener('click', function(e) {
+            var el = e.target.closest('a');
+            if (!el) return;
+
+            var href = el.getAttribute('href');
+            if (!href) return;
+
+            if (href.startsWith('javascript:')) return;
+            if (href.charAt(0) === '#') return;
+            if (el.getAttribute('target') === '_blank') return;
+            if (!isInternalLink(href)) return;
+
+            if (isSamePage(href)) return;
+
+            if (el.hasAttribute('download')) return;
+            if (el.hasAttribute('data-bs-toggle')) return;
+
+            setTimeout(function() {
+                if (!e.defaultPrevented) {
+                    showLoader();
+                }
+            }, 0);
+        }, true);
+    }
+
+    function attachFormInterceptors() {
+        document.addEventListener('submit', function(e) {
+            var form = e.target;
+            if (!form || form.tagName !== 'FORM') return;
+            if (form.getAttribute('data-no-loader') !== null) return;
+
+            setTimeout(function() {
+                if (!e.defaultPrevented) {
+                    showLoader();
+                }
+            }, 0);
+        }, true);
+    }
+
+    window.addEventListener('pageshow', function() {
+        hideLoader();
+    });
+    if (document.readyState === 'complete') {
+        hideLoader();
+    } else {
+        window.addEventListener('load', hideLoader);
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        hideLoader();
+    });
+    window.addEventListener('popstate', function() {
+        showLoader();
+    });
+
+    attachLinkInterceptors();
+    attachFormInterceptors();
+})();
+</script>
+@endif
     <!-- Layout wrapper -->
     <div class="layout-wrapper layout-content-navbar">
         <div class="layout-container">
             <!-- Menu -->
-            <aside id="layout-menu" class="layout-menu menu-vertical menu bg-menu-theme">
+            @if (auth()->check() && auth()->user()->role === 'siswa')
+                @include('layout.sidebar-siswa')
+            @elseif (auth()->check() && auth()->user()->role === 'guru')
+                @include('layout.sidebar-guru')
+            @else
+                <aside id="layout-menu" class="layout-menu menu-vertical menu bg-menu-theme">
                 <div class="app-brand demo">
                     <a href="#" class="app-brand-link">
                         <span class="app-brand-logo demo">
@@ -103,7 +633,7 @@
 
                 <ul class="menu-inner py-1">
                     <!-- Dashboard -->
-                    <li class="menu-item {{ Request::routeIs('') ? 'active' : '' }}">
+                    <li class="menu-item {{ Request::routeIs('siswa.dashboard') || (auth()->check() && auth()->user()->role == 'siswa' && Request::is('dashboard/siswa*')) ? 'active' : '' }}">
                         <a href="@if (auth()->user()->role == 'guru') /dashboard/guru
                         @elseif(auth()->user()->role == 'siswa') /dashboard/siswa
                         @elseif(auth()->user()->role == 'hubin') /dashboard/hubin
@@ -622,20 +1152,109 @@ Request::routeIs('nilai-akhir.*')
                         </li>
                     @endif
                 </ul>
-            </aside>
+                </aside>
+            @endif
 
             <div class="layout-page">
                 <!-- Navbar -->
                 <nav class="layout-navbar container-xxl navbar navbar-expand-xl navbar-detached align-items-center bg-navbar-theme"
                     id="layout-navbar">
                     <!-- Sidebar menu toggle (All screens) -->
-                    <div class="layout-menu-toggle navbar-nav align-items-xl-center me-3 me-xl-0 d-xl-none">
-                        <a class="nav-item nav-link px-0 me-xl-4" href="javascript:void(0)">
-                            <i class="fas fa-bars" style="font-size:22px; color:#64748b;"></i>
-                        </a>
-                    </div>
+                    @if (!auth()->check() || !in_array(auth()->user()->role, ['siswa', 'guru']))
+                        <div class="layout-menu-toggle navbar-nav align-items-xl-center me-3 me-xl-0 d-xl-none">
+                            <a class="nav-item nav-link px-0 me-xl-4" href="javascript:void(0)">
+                                <i class="fas fa-bars" style="font-size:22px; color:#64748b;"></i>
+                            </a>
+                        </div>
+                    @else
+                        @php
+                            $mobileNavRole = auth()->user()->role;
+                            $rawUserName = $mobileNavRole === 'guru'
+                                ? (auth()->user()->guru->nama ?? auth()->user()->profile->nama ?? auth()->user()->name)
+                                : (auth()->user()->profile->nama ?? auth()->user()->name);
+                            $cleanName = trim(preg_replace('/\s+/', ' ', $rawUserName));
+                            $nameParts = explode(' ', $cleanName);
+                            if (count($nameParts) > 1 && mb_strlen($nameParts[0]) <= 3) {
+                                $displayName = $nameParts[0] . ' ' . $nameParts[1];
+                            } else {
+                                $displayName = $nameParts[0] ?? $cleanName;
+                            }
+                            $formattedName = ucwords(mb_strtolower($displayName));
+
+                            $hour = (int) now()->format('H');
+                            if ($hour >= 5 && $hour < 11) {
+                                $initialGreeting = 'Selamat Pagi';
+                                $initialIconSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>';
+                            } elseif ($hour >= 11 && $hour < 15) {
+                                $initialGreeting = 'Selamat Siang';
+                                $initialIconSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-sun-medium"><circle cx="12" cy="12" r="4"/><path d="M12 3v1"/><path d="M12 20v1"/><path d="M3 12h1"/><path d="M20 12h1"/><path d="m18.364 5.636-.707.707"/><path d="m6.343 17.657-.707.707"/><path d="m5.636 5.636.707.707"/><path d="m17.657 17.657.707.707"/></svg>';
+                            } elseif ($hour >= 15 && $hour < 18) {
+                                $initialGreeting = 'Selamat Sore';
+                                $initialIconSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#f97316" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-sunset"><path d="M12 10V2"/><path d="m4.93 10.93 1.41 1.41"/><path d="M2 18h2"/><path d="M20 18h2"/><path d="m19.07 10.93-1.41 1.41"/><path d="M22 22H2"/><path d="m16 6-4 4-4-4"/><path d="M16 18a4 4 0 0 0-8 0"/></svg>';
+                            } else {
+                                $initialGreeting = 'Selamat Malam';
+                                $initialIconSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-moon"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
+                            }
+                        @endphp
+
+                        <div class="{{ $mobileNavRole }}-navbar-greeting d-xl-none me-auto">
+                            <div class="d-flex flex-column justify-content-center">
+                                <span class="greeting-title" title="{{ $rawUserName }}">
+                                    Hallo, {{ $formattedName }}
+                                </span>
+                                <div class="d-flex align-items-center gap-1 greeting-subtitle">
+                                    <span id="siswa-greeting-time">{{ $initialGreeting }}</span>
+                                    <span id="siswa-greeting-icon" class="d-inline-flex align-items-center">{!! $initialIconSvg !!}</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <script>
+                            (function updateDeviceGreeting() {
+                                const timeEl = document.getElementById('siswa-greeting-time');
+                                const iconEl = document.getElementById('siswa-greeting-icon');
+                                if (!timeEl || !iconEl) return;
+
+                                const hours = new Date().getHours();
+                                let greetingText = 'Selamat Malam';
+                                let iconSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-moon"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
+
+                                if (hours >= 5 && hours < 11) {
+                                    greetingText = 'Selamat Pagi';
+                                    iconSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>';
+                                } else if (hours >= 11 && hours < 15) {
+                                    greetingText = 'Selamat Siang';
+                                    iconSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-sun-medium"><circle cx="12" cy="12" r="4"/><path d="M12 3v1"/><path d="M12 20v1"/><path d="M3 12h1"/><path d="M20 12h1"/><path d="m18.364 5.636-.707.707"/><path d="m6.343 17.657-.707.707"/><path d="m5.636 5.636.707.707"/><path d="m17.657 17.657.707.707"/></svg>';
+                                } else if (hours >= 15 && hours < 18) {
+                                    greetingText = 'Selamat Sore';
+                                    iconSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#f97316" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-sunset"><path d="M12 10V2"/><path d="m4.93 10.93 1.41 1.41"/><path d="M2 18h2"/><path d="M20 18h2"/><path d="m19.07 10.93-1.41 1.41"/><path d="M22 22H2"/><path d="m16 6-4 4-4-4"/><path d="M16 18a4 4 0 0 0-8 0"/></svg>';
+                                }
+
+                                timeEl.textContent = greetingText;
+                                iconEl.innerHTML = iconSvg;
+                            })();
+                        </script>
+                    @endif
 
                     <div class="navbar-nav-right d-flex align-items-center" id="navbar-collapse">
+                        @php
+                            $navbarAuthUser = Auth::user();
+                            $unreadNotifCount = 0;
+                            $navbarNotifications = collect();
+
+                            if ($navbarAuthUser) {
+                                try {
+                                    $unreadNotifCount = $navbarAuthUser->unreadNotifications()->count();
+                                    $navbarNotifications = $navbarAuthUser->notifications()->latest()->limit(15)->get();
+                                } catch (\Throwable $e) {
+                                    $unreadNotifCount = 0;
+                                    $navbarNotifications = collect();
+                                }
+                            }
+
+                            $unreadNotifBadge = $unreadNotifCount > 99 ? '99+' : (string) $unreadNotifCount;
+                        @endphp
+
                         <ul class="navbar-nav flex-row align-items-center ms-auto gap-2">
 
                             <!-- Username text -->
@@ -651,6 +1270,124 @@ Request::routeIs('nilai-akhir.*')
                                     style="background:#eff6ff;color:#2563eb;font-size:11px;font-weight:700;padding:4px 10px;border-radius:20px;">
                                     {{ ucfirst(auth()->user()->role) }}
                                 </span>
+                            </li>
+
+                            <!-- Notification Bell Dropdown -->
+                            <li class="nav-item navbar-dropdown dropdown-notifications navbar-notif-dropdown dropdown">
+                                <button type="button"
+                                    class="nav-link navbar-notif-btn dropdown-toggle hide-arrow"
+                                    data-bs-toggle="dropdown"
+                                    data-bs-display="static"
+                                    data-bs-auto-close="outside"
+                                    aria-expanded="false"
+                                    aria-label="Notifikasi{{ $unreadNotifCount > 0 ? ' (' . $unreadNotifBadge . ' belum dibaca)' : '' }}">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24"
+                                        fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                        stroke-linejoin="round" class="lucide lucide-bell" aria-hidden="true">
+                                        <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+                                        <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+                                    </svg>
+                                    @if ($unreadNotifCount > 0)
+                                        <span class="navbar-notif-badge">{{ $unreadNotifBadge }}</span>
+                                    @endif
+                                </button>
+
+                                <div class="dropdown-menu dropdown-menu-end navbar-notif-menu">
+                                    <div class="navbar-notif-header">
+                                        <h6 class="navbar-notif-title">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24"
+                                                fill="none" stroke="#2563eb" stroke-width="2.1" stroke-linecap="round"
+                                                stroke-linejoin="round" aria-hidden="true">
+                                                <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+                                                <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+                                            </svg>
+                                            <span>Notifikasi</span>
+                                        </h6>
+
+                                        @if ($unreadNotifCount > 0)
+                                            <span class="navbar-notif-count-pill">{{ $unreadNotifBadge }} belum dibaca</span>
+                                        @elseif ($navbarNotifications->isNotEmpty())
+                                            <span class="navbar-notif-count-pill is-read">Semua dibaca</span>
+                                        @endif
+                                    </div>
+
+                                    <div class="navbar-notif-list">
+                                        @forelse ($navbarNotifications as $notif)
+                                            @php
+                                                $notifData = is_array($notif->data) ? $notif->data : [];
+                                                $notifTitle = $notifData['title'] ?? $notifData['judul'] ?? null;
+                                                $notifMessage = $notifData['pesan'] ?? $notifData['message'] ?? $notifData['body'] ?? $notifData['keterangan'] ?? 'Notifikasi baru';
+                                                $notifUrl = $notifData['url'] ?? $notifData['link'] ?? $notifData['action_url'] ?? null;
+                                                $isUnread = is_null($notif->read_at);
+                                            @endphp
+
+                                            @if (!empty($notifUrl))
+                                                <a href="{{ $notifUrl }}" class="navbar-notif-item {{ $isUnread ? 'is-unread' : '' }}">
+                                            @else
+                                                <div class="navbar-notif-item {{ $isUnread ? 'is-unread' : '' }}">
+                                            @endif
+                                                <div class="navbar-notif-icon" aria-hidden="true">
+                                                    @if ($isUnread)
+                                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"
+                                                            fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                                            stroke-linejoin="round">
+                                                            <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+                                                            <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+                                                        </svg>
+                                                    @else
+                                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"
+                                                            fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                                            stroke-linejoin="round">
+                                                            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                                                            <path d="m9 11 3 3L22 4" />
+                                                        </svg>
+                                                    @endif
+                                                </div>
+
+                                                <div class="navbar-notif-content">
+                                                    @if (!empty($notifTitle))
+                                                        <p class="navbar-notif-item-title">{{ $notifTitle }}</p>
+                                                    @endif
+                                                    <p class="navbar-notif-item-msg">{{ $notifMessage }}</p>
+                                                    <div class="navbar-notif-meta">
+                                                        @if ($notif->created_at)
+                                                            <span title="{{ $notif->created_at->format('d M Y, H:i') }}">
+                                                                {{ $notif->created_at->diffForHumans() }}
+                                                            </span>
+                                                        @endif
+                                                        @if ($isUnread)
+                                                            <span class="navbar-notif-status">
+                                                                <span class="navbar-notif-dot" aria-hidden="true"></span>
+                                                                Belum dibaca
+                                                            </span>
+                                                        @else
+                                                            <span>Sudah dibaca</span>
+                                                        @endif
+                                                    </div>
+                                                </div>
+                                            @if (!empty($notifUrl))
+                                                </a>
+                                            @else
+                                                </div>
+                                            @endif
+                                        @empty
+                                            <div class="navbar-notif-empty">
+                                                <div class="navbar-notif-empty-icon" aria-hidden="true">
+                                                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
+                                                        fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"
+                                                        stroke-linejoin="round">
+                                                        <path d="M8.7 3A6 6 0 0 1 18 8a21.3 21.3 0 0 0 .6 5" />
+                                                        <path d="M17 17H3s3-2 3-9a4.67 4.67 0 0 1 .3-1.7" />
+                                                        <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+                                                        <path d="m2 2 20 20" />
+                                                    </svg>
+                                                </div>
+                                                <p class="navbar-notif-empty-title">Belum ada notifikasi</p>
+                                                <p class="navbar-notif-empty-desc">Pemberitahuan terbaru terkait aktivitas PKL Anda akan tampil di sini.</p>
+                                            </div>
+                                        @endforelse
+                                    </div>
+                                </div>
                             </li>
 
                             <!-- User Dropdown -->
@@ -689,16 +1426,15 @@ Request::routeIs('nilai-akhir.*')
                                         <div class="dropdown-divider"></div>
                                     </li>
 
-                                    <li>
-                                        <a class="dropdown-item" href="{{ route('profile.edit') }}">
-                                            <i class="fas fa-user-edit me-2" style="color:#64748b;width:16px;"></i>
-                                            <span>Edit Profil</span>
-                                        </a>
-                                    </li>
-
-                                    <li>
-                                        <div class="dropdown-divider"></div>
-                                    </li>
+                                    @if (auth()->check() && in_array(auth()->user()->role, ['guru', 'hubin', 'iduka', 'kaprog', 'persuratan']))
+                                        <li>
+                                            <a class="dropdown-item" href="{{ route('profile.edit') }}"
+                                                @if (Request::routeIs('profile.edit')) style="background-color:#eff6ff;color:#2563eb;font-weight:600;" @endif>
+                                                <i class="fas fa-user-edit me-2" style="width:16px;color:#64748b;"></i>
+                                                <span>Profile Saya</span>
+                                            </a>
+                                        </li>
+                                    @endif
 
                                     <li>
                                         <a class="dropdown-item logout-btn" href="/logout" style="color:#dc2626;">
@@ -727,16 +1463,19 @@ Request::routeIs('nilai-akhir.*')
                 event.preventDefault();
 
                 Swal.fire({
-                    title: "Apakah kamu yakin?",
-                    text: "Data ini tidak bisa dikembalikan!",
+                    title: "Keluar dari Akun?",
+                    text: "Sesi Anda akan diakhiri dan Anda akan diarahkan ke halaman login.",
                     icon: "warning",
                     showCancelButton: true,
-                    confirmButtonColor: "#3085d6",
-                    cancelButtonColor: "#d33",
-                    confirmButtonText: "Ya, Logout!"
+                    confirmButtonColor: "#dc2626",
+                    cancelButtonColor: "#ffffff",
+                    confirmButtonText: "Ya, Keluar",
+                    cancelButtonText: "Batal",
+                    focusCancel: true,
+                    reverseButtons: false
                 }).then((result) => {
                     if (result.isConfirmed) {
-                        window.location.href = this.href; // Arahkan ke URL logout
+                        window.location.href = this.href;
                     }
                 });
             });
@@ -764,9 +1503,23 @@ Request::routeIs('nilai-akhir.*')
 
     <!-- SweetAlert2 -->
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <!-- SweetAlert2 Global Helper -->
+    <script src="{{ asset('js/swal-helper.js') }}"></script>
 
     <!-- Select2 JS -->
     <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+
+    <script>
+        if (window.lucide) {
+            lucide.createIcons();
+        }
+    </script>
+
+    @if (auth()->check() && auth()->user()->role == 'siswa')
+        @include('layout.bottom-nav-siswa')
+    @elseif (auth()->check() && auth()->user()->role == 'guru')
+        @include('layout.bottom-nav-guru')
+    @endif
 
     <script>
         if ("serviceWorker" in navigator) {

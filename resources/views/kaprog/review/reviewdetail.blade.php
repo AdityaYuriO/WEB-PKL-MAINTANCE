@@ -27,7 +27,7 @@
                                         {{ $pengajuan->dataPribadi->name ?? 'Nama Tidak Tersedia' }}
                                     </div>
                                     <div>
-                                        Kelas: {{ $pengajuan->dataPribadi->kelas->kelas ?? '-' }} {{ $pengajuan->dataPribadi->kelas->name_kelas ?? '-' }}
+                                        Kelas: {{ $pengajuan->dataPribadi->kelas->name_kelas ?? '-' }}
                                     </div>
                                     <div>
                                         Status: {{ ucfirst($pengajuan->status) }}

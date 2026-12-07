@@ -18,14 +18,14 @@ class PenilaianController extends Controller
         $role = $user->role;
 
         if ($role === 'hubin') {
-            $allSiswa = User::where('role', 'siswa')->get();
+            $allSiswa = User::where('role', 'siswa')->where('status', 'aktif')->get();
         } elseif ($role === 'kaprog' || $role === 'guru') {
             $guru     = $user->guru;
             $allSiswa = $guru ? $guru->siswas : collect();
         } elseif ($role === 'iduka') {
             $iduka    = $user->iduka;
             $allSiswa = $iduka
-                ? User::where('role', 'siswa')->where('iduka_id', $iduka->id)->get()
+                ? User::where('role', 'siswa')->where('status', 'aktif')->where('iduka_id', $iduka->id)->get()
                 : collect();
         } else {
             $allSiswa = collect();
@@ -143,7 +143,7 @@ class PenilaianController extends Controller
             Log::error('Penilaian Store Error: ' . $e->getMessage());
             Log::error('File: ' . $e->getFile() . ' Line: ' . $e->getLine());
             Log::error('Trace: ' . $e->getTraceAsString());
-            
+
             return redirect()->back()
                 ->with('error', 'Gagal! Terjadi kesalahan saat menyimpan penilaian: ' . $e->getMessage())
                 ->withInput();
@@ -380,7 +380,7 @@ for (const grp of data.groups) {
     );
 
     for (const ind of grp.indikators) {
-        // ✅ FIX: tampilkan nilai ketercapaian dari data (Ya / Tidak / -)
+        // ? FIX: tampilkan nilai ketercapaian dari data (Ya / Tidak / -)
         // bukan lagi hardcode 'Ya/Tidak*)'
         dataRowsXml += tr_row(
             tc(WNO,   '',                   {vm:'cont'}) +

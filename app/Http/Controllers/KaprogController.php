@@ -125,7 +125,8 @@ class KaprogController extends Controller
         // Buat akun user untuk IDUKA terlebih dahulu
         $user = User::create([
             'name' => $usulan->nama,
-            'nip' => $usulan->email,
+	    // Jika tidak ada NIP, simpan sebagai null atau string unik agar tidak duplikat
+    	    'nip' => $request->filled('nip') ? $request->nip : null,
             'password' => $usulan->password, // sudah di-hash dari awal
             'role' => 'iduka',
         ]);
@@ -193,27 +194,37 @@ class KaprogController extends Controller
 
         // Ambil data dari UsulanIduka
         $usulanDiterima = UsulanIduka::with(['user.dataPribadi.kelas'])
-            ->where('status', 'diterima')
-            ->where('konke_id', $kaprog->konke_id)
-            ->orderByRaw("CASE WHEN surat_izin = 'belum' THEN 0 ELSE 1 END")
-            ->latest()
-            ->get()
-            ->map(function ($item) {
-                $item->tipe = 'usulan';
-                return $item;
-            });
+                    ->where('status', 'diterima')
+                    ->where('konke_id', $kaprog->konke_id)
+                    // Tambahkan filter ini untuk memastikan siswanya berstatus aktif
+                    ->whereHas('user', function ($query) {
+                        $query->where('status', 'aktif')
+                            ->where('role', 'siswa');
+                    })
+                    ->orderByRaw("CASE WHEN surat_izin = 'belum' THEN 0 ELSE 1 END")
+                    ->latest()
+                    ->get()
+                    ->map(function ($item) {
+                        $item->tipe = 'usulan';
+                        return $item;
+                    });
 
         // Ambil data dari PengajuanUsulan
-        $usulanDiterimaPkl = PengajuanUsulan::with(['user.dataPribadi.kelas', 'iduka'])
-            ->where('status', 'diterima')
-            ->where('konke_id', $kaprog->konke_id)
-            ->orderByRaw("CASE WHEN surat_izin = 'belum' THEN 0 ELSE 1 END")
-            ->latest()
-            ->get()
-            ->map(function ($item) {
-                $item->tipe = 'pkl';
-                return $item;
-            });
+        $usulanDiterimaPkl = PengajuanUsulan::with(['user.kelas', 'iduka']) // Sesuaikan relasi 'user.kelas' jika di model pakai 'kelas' langsung
+                    ->where('status', 'diterima')
+                    ->where('konke_id', $kaprog->konke_id)
+                    // Tambahkan filter ini untuk memastikan siswanya berstatus aktif
+                    ->whereHas('user', function ($query) {
+                        $query->where('status', 'aktif')
+                            ->where('role', 'siswa');
+                    })
+                    ->orderByRaw("CASE WHEN surat_izin = 'belum' THEN 0 ELSE 1 END")
+                    ->latest()
+                    ->get()
+                    ->map(function ($item) {
+                        $item->tipe = 'pkl';
+                        return $item;
+                    });
 
         // Gabungkan dan urutkan berdasarkan surat_izin dulu, lalu tanggal
         $combined = $usulanDiterima->concat($usulanDiterimaPkl)
@@ -249,12 +260,20 @@ class KaprogController extends Controller
         // Ambil data usulan dari UsulanIduka
         $usulanDitolak = UsulanIduka::with(['user.dataPribadi.kelas'])
             ->where('status', 'ditolak')
+            ->whereHas('user', function ($query) {
+                $query->where('status', 'aktif')
+                ->where('role', 'siswa');
+            })
             ->where('konke_id', $kaprog->konke_id)
             ->get();
 
         // Ambil data usulan dari PengajuanUsulan
         $usulanDitolakPkl = PengajuanUsulan::with(['user.dataPribadi.kelas', 'iduka'])
             ->where('status', 'ditolak')
+            ->whereHas('user', function ($query) {
+                $query->where('status', 'aktif')
+                ->where('role', 'siswa');
+            })
             ->where('konke_id', $kaprog->konke_id)
             ->get();
 
@@ -363,9 +382,9 @@ class KaprogController extends Controller
     {
         $userKonkeId = auth()->user()->konke_id; // ambil konke_id dari Kaprog yang login
 
-        $pengajuanUsulans = CetakUsulan::with(['dataPribadi.kelas', 'iduka'])
+        $pengajuanUsulans = CetakUsulan::with(['dataPribadi.kelas', 'user', 'iduka'])
             ->whereIn('dikirim', ['belum', 'menunggu'])
-            ->whereHas('dataPribadi', function ($query) use ($userKonkeId) {
+            ->whereHas('user', function ($query) use ($userKonkeId) {
                 $query->where('konke_id', $userKonkeId);
             })
             ->orderBy('created_at', 'desc')
@@ -384,7 +403,7 @@ class KaprogController extends Controller
         $pengajuans = CetakUsulan::with(['dataPribadi.kelas'])
             ->where('iduka_id', $iduka_id)
             ->whereIn('dikirim', ['belum', 'menunggu'])
-            ->whereHas('dataPribadi', function ($query) use ($userKonkeId) {
+            ->whereHas('user', function ($query) use ($userKonkeId) {
                 $query->where('konke_id', $userKonkeId);
             })
             ->get();
@@ -459,10 +478,14 @@ class KaprogController extends Controller
     {
         // Ambil semua data pengajuan yang sudah diproses (status bukan 'proses')
         $historiPengajuan = PengajuanPkl::with('iduka', 'siswa')
-            ->where('status', 'diterima')
-            ->orderBy('updated_at', 'desc')
-            ->get()
-            ->groupBy('iduka_id');
+                    ->where('status', 'diterima')
+                    // Tambahkan filter ini untuk menyaring siswa yang statusnya aktif
+                    ->whereHas('siswa', function ($query) {
+                        $query->where('status', 'aktif');
+                    })
+                    ->orderBy('updated_at', 'desc')
+                    ->get()
+                    ->groupBy('iduka_id');
 
         return view('kaprog.review.histori', compact('historiPengajuan'));
     }
@@ -739,7 +762,7 @@ class KaprogController extends Controller
         $persentase = $totalSiswa > 0 ? round(($hadirCount / $totalSiswa) * 100, 2) : 0;
 
         return [
-            'kelas' => $kelas->kelas . ' ' . $kelas->name_kelas,
+            'kelas' => $kelas->name_kelas,
             'total_siswa' => $totalSiswa,
             'sudah_absen' => $sudahAbsen,
             'belum_absen' => $belumAbsen,
@@ -815,7 +838,7 @@ class KaprogController extends Controller
         });
 
         return [
-            'kelas' => $kelas->kelas . ' ' . $kelas->name_kelas,
+            'kelas' => $kelas->name_kelas,
             'siswa' => $detailSiswa,
         ];
     });
@@ -926,7 +949,7 @@ class KaprogController extends Controller
     }
 
     /**
-     * 🔹 Helper untuk ambil singkatan jurusan
+     * ?? Helper untuk ambil singkatan jurusan
      */
     private function getSingkatan($jurusan)
     {

@@ -50,7 +50,7 @@ class SiswaProgres implements FromCollection, WithHeadings, WithStyles, WithCust
                     $result->push([
                         'no' => $counter++,
                         'nama_siswa' => $item->nama_siswa,
-                        'kelas' => $item->kelas,
+                        'kelas' => $item->name_kelas,
                         'jurusan' => $item->jurusan,
                         'nama_iduka' => $item->nama_iduka,
                         'status_usulan' => $item->status_usulan ?? '-',
@@ -70,7 +70,7 @@ class SiswaProgres implements FromCollection, WithHeadings, WithStyles, WithCust
                 $result->push([
                     'no' => $counter++,
                     'nama_siswa' => $item->nama_siswa,
-                    'kelas' => $item->kelas,
+                    'kelas' => $item->name_kelas,
                     'jurusan' => $item->jurusan,
                     'nama_iduka' => '-',
                     'status_usulan' => $item->status_usulan ?? '-',

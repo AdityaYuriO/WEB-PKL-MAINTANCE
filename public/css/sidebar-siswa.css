@@ -1,0 +1,545 @@
+/* ==========================================================================
+   WebPKL – Redesign Sidebar Siswa (Desktop Only >= 1200px)
+   Minimalist shadcn/ui-inspired layout, strictly scoped to body.role-siswa
+   Mobile (< 1200px) stays untouched via bottom-nav-siswa & app.css.
+   ========================================================================== */
+
+/* ── Responsive Sidebar Width Tokens (Desktop Breakpoints) ───────────────── */
+/* Laptop 1200px - 1279px (desktop tier above < 1200px mobile breakpoint) */
+@media (min-width: 1200px) and (max-width: 1279.98px) {
+    html body.role-siswa {
+        --siswa-sidebar-w: 228px;
+        --siswa-sidebar-collapsed-w: 72px;
+        --siswa-header-h: 60px;
+        --siswa-nav-pad-x: 10px;
+        --siswa-link-h: 38px;
+        --siswa-link-font: 13px;
+    }
+}
+
+/* Laptop 1280px - 1439px */
+@media (min-width: 1280px) and (max-width: 1439.98px) {
+    html body.role-siswa {
+        --siswa-sidebar-w: 244px;
+        --siswa-sidebar-collapsed-w: 72px;
+        --siswa-header-h: 64px;
+        --siswa-nav-pad-x: 12px;
+        --siswa-link-h: 40px;
+        --siswa-link-font: 13.5px;
+    }
+}
+
+/* Desktop 1440px - 1919px */
+@media (min-width: 1440px) and (max-width: 1919.98px) {
+    html body.role-siswa {
+        --siswa-sidebar-w: 256px;
+        --siswa-sidebar-collapsed-w: 72px;
+        --siswa-header-h: 64px;
+        --siswa-nav-pad-x: 12px;
+        --siswa-link-h: 40px;
+        --siswa-link-font: 13.5px;
+    }
+}
+
+/* Desktop besar >= 1920px */
+@media (min-width: 1920px) {
+    html body.role-siswa {
+        --siswa-sidebar-w: 268px;
+        --siswa-sidebar-collapsed-w: 72px;
+        --siswa-header-h: 68px;
+        --siswa-nav-pad-x: 14px;
+        --siswa-link-h: 42px;
+        --siswa-link-font: 14px;
+    }
+}
+
+@media (min-width: 1200px) {
+    /* Collapsed width overrides any desktop breakpoint above */
+    html.siswa-sidebar-collapsed body.role-siswa {
+        --siswa-sidebar-w: var(--siswa-sidebar-collapsed-w, 72px);
+    }
+
+    /* ── Main Sidebar Shell ──────────────────────────────────────────────── */
+    html.layout-menu-fixed body.role-siswa #layout-menu.siswa-sidebar,
+    body.role-siswa #layout-menu.siswa-sidebar {
+        position: fixed !important;
+        top: 0 !important;
+        bottom: 0 !important;
+        left: 0 !important;
+        width: var(--siswa-sidebar-w) !important;
+        min-width: var(--siswa-sidebar-w) !important;
+        max-width: var(--siswa-sidebar-w) !important;
+        height: 100vh !important;
+        height: 100dvh !important;
+        display: flex !important;
+        flex-direction: column !important;
+        background-color: #ffffff !important;
+        border-right: 1px solid #e2e8f0 !important;
+        box-shadow: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        z-index: 1020 !important;
+        overflow: visible !important;
+    }
+
+    /* Layout page adjustment (content + detached navbar) */
+    html.layout-menu-fixed body.role-siswa .layout-page,
+    html.layout-menu-fixed:not(.layout-menu-collapsed) body.role-siswa .layout-page,
+    body.role-siswa .layout-page {
+        padding-left: var(--siswa-sidebar-w) !important;
+        min-width: 0 !important;
+    }
+
+    body.role-siswa .layout-overlay {
+        display: none !important;
+    }
+
+    /* Smooth width & padding transitions only after initial paint */
+    html.siswa-sidebar-ready body.role-siswa #layout-menu.siswa-sidebar {
+        transition: width 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+                    min-width 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+                    max-width 0.22s cubic-bezier(0.22, 1, 0.36, 1) !important;
+    }
+
+    html.siswa-sidebar-ready body.role-siswa .layout-page {
+        transition: padding-left 0.22s cubic-bezier(0.22, 1, 0.36, 1) !important;
+    }
+
+    /* Keep Sneat's internal sentinel permanently hidden even if main.js adds .d-block */
+    body.role-siswa #layout-menu.siswa-sidebar .siswa-sneat-sentinel,
+    body.role-siswa #layout-menu.siswa-sidebar .siswa-sneat-sentinel.d-block {
+        display: none !important;
+        visibility: hidden !important;
+        pointer-events: none !important;
+        width: 0 !important;
+        height: 0 !important;
+        position: absolute !important;
+    }
+
+    /* ── Header / Brand Lockup ───────────────────────────────────────────── */
+    body.role-siswa #layout-menu.siswa-sidebar .siswa-sidebar-header {
+        position: relative;
+        flex: 0 0 auto;
+        height: var(--siswa-header-h);
+        min-height: var(--siswa-header-h);
+        padding: 0 16px;
+        border-bottom: 1px solid #f1f5f9;
+        background-color: #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        overflow: visible;
+    }
+
+    body.role-siswa #layout-menu.siswa-sidebar .siswa-brand-link {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+        width: 100%;
+        text-decoration: none;
+        border-radius: 10px;
+        padding: 4px 2px;
+        transition: opacity 0.15s ease;
+    }
+
+    body.role-siswa #layout-menu.siswa-sidebar .siswa-brand-link:hover {
+        opacity: 0.92;
+        text-decoration: none;
+    }
+
+    body.role-siswa #layout-menu.siswa-sidebar .siswa-brand-logo {
+        width: 36px;
+        height: 36px;
+        flex: 0 0 36px;
+        border-radius: 10px;
+        background-color: #f8fafc;
+        border: 1px solid #e2e8f0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+    }
+
+    body.role-siswa #layout-menu.siswa-sidebar .siswa-brand-logo img {
+        width: 26px;
+        height: 26px;
+        object-fit: contain;
+        display: block;
+    }
+
+    body.role-siswa #layout-menu.siswa-sidebar .siswa-brand-meta {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        flex: 1 1 auto;
+        gap: 2px;
+        overflow: hidden;
+    }
+
+    body.role-siswa #layout-menu.siswa-sidebar .siswa-brand-title {
+        font-size: 13px;
+        font-weight: 700;
+        color: #0f172a;
+        letter-spacing: -0.015em;
+        line-height: 1.2;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    body.role-siswa #layout-menu.siswa-sidebar .siswa-brand-sub {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+    }
+
+    body.role-siswa #layout-menu.siswa-sidebar .siswa-brand-app {
+        font-size: 11px;
+        font-weight: 500;
+        color: #64748b;
+        line-height: 1.2;
+        white-space: nowrap;
+    }
+
+    body.role-siswa #layout-menu.siswa-sidebar .siswa-role-pill {
+        display: inline-flex;
+        align-items: center;
+        padding: 1px 6px;
+        border-radius: 9999px;
+        background-color: #eff6ff;
+        border: 1px solid #dbeafe;
+        color: #1d4ed8;
+        font-size: 10px;
+        font-weight: 600;
+        line-height: 1.35;
+        letter-spacing: 0.01em;
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+
+    /* ── Collapse Toggle Button (Positioned cleanly on right border) ─────── */
+    body.role-siswa #layout-menu.siswa-sidebar .siswa-sidebar-toggle {
+        position: absolute;
+        top: calc((var(--siswa-header-h) - 24px) / 2);
+        right: -12px;
+        width: 24px;
+        height: 24px;
+        padding: 0;
+        border-radius: 9999px;
+        background-color: #ffffff;
+        border: 1px solid #e2e8f0;
+        color: #64748b;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        z-index: 20;
+        transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.2s ease;
+    }
+
+    body.role-siswa #layout-menu.siswa-sidebar .siswa-sidebar-toggle:hover {
+        background-color: #f8fafc;
+        border-color: #cbd5e1;
+        color: #2563eb;
+    }
+
+    body.role-siswa #layout-menu.siswa-sidebar .siswa-sidebar-toggle:focus-visible {
+        outline: 2px solid #93c5fd;
+        outline-offset: 2px;
+    }
+
+    body.role-siswa #layout-menu.siswa-sidebar .siswa-sidebar-toggle svg {
+        width: 14px;
+        height: 14px;
+        display: block;
+        transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    html.siswa-sidebar-collapsed body.role-siswa #layout-menu.siswa-sidebar .siswa-sidebar-toggle svg {
+        transform: rotate(180deg);
+    }
+
+    /* ── Internal Scrollable Menu Area ───────────────────────────────────── */
+    body.role-siswa #layout-menu.siswa-sidebar .menu-inner.siswa-menu-inner {
+        position: relative !important;
+        flex: 1 1 auto !important;
+        min-height: 0 !important;
+        height: auto !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 14px var(--siswa-nav-pad-x) 20px !important;
+        list-style: none !important;
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        justify-content: flex-start !important;
+        gap: 3px !important;
+        scrollbar-width: thin;
+        scrollbar-color: #cbd5e1 transparent;
+    }
+
+    body.role-siswa #layout-menu.siswa-sidebar .menu-inner.siswa-menu-inner:not(.ps) {
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+    }
+
+    body.role-siswa #layout-menu.siswa-sidebar .menu-inner.siswa-menu-inner::-webkit-scrollbar {
+        width: 4px;
+    }
+    body.role-siswa #layout-menu.siswa-sidebar .menu-inner.siswa-menu-inner::-webkit-scrollbar-thumb {
+        background-color: #cbd5e1;
+        border-radius: 9999px;
+    }
+    body.role-siswa #layout-menu.siswa-sidebar .menu-inner.siswa-menu-inner .ps__thumb-y {
+        background-color: #cbd5e1 !important;
+        width: 4px !important;
+    }
+    body.role-siswa #layout-menu.siswa-sidebar .menu-inner.siswa-menu-inner .ps__rail-y {
+        right: 2px !important;
+    }
+
+    /* Override core.css / app.css hardcoded 16.25rem item widths */
+    body.role-siswa #layout-menu.siswa-sidebar .menu-inner.siswa-menu-inner > .menu-item,
+    body.role-siswa #layout-menu.siswa-sidebar .menu-inner.siswa-menu-inner > .siswa-nav-group {
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        list-style: none !important;
+    }
+
+    /* ── Category Group Labels ───────────────────────────────────────────── */
+    body.role-siswa #layout-menu.siswa-sidebar .siswa-nav-group {
+        padding: 4px 10px 4px !important;
+        margin-top: 2px !important;
+        display: flex !important;
+        align-items: center !important;
+    }
+
+    body.role-siswa #layout-menu.siswa-sidebar .siswa-nav-group.is-spaced {
+        margin-top: 14px !important;
+    }
+
+    body.role-siswa #layout-menu.siswa-sidebar .siswa-nav-group-text {
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: #94a3b8;
+        line-height: 1.4;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    /* ── Menu Items & Links ──────────────────────────────────────────────── */
+    body.role-siswa #layout-menu.siswa-sidebar .siswa-nav-link {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        width: 100%;
+        height: var(--siswa-link-h);
+        padding: 0 11px;
+        border-radius: 9px;
+        border: 1px solid transparent;
+        background-color: transparent;
+        color: #475569;
+        font-size: var(--siswa-link-font);
+        font-weight: 500;
+        line-height: 1.3;
+        text-decoration: none;
+        user-select: none;
+        transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    body.role-siswa #layout-menu.siswa-sidebar .siswa-nav-link:hover {
+        background-color: #f8fafc;
+        color: #0f172a;
+        text-decoration: none;
+    }
+
+    body.role-siswa #layout-menu.siswa-sidebar .siswa-nav-link:focus-visible {
+        outline: 2px solid #93c5fd;
+        outline-offset: 1px;
+    }
+
+    body.role-siswa #layout-menu.siswa-sidebar .siswa-nav-icon {
+        width: 18px;
+        height: 18px;
+        flex: 0 0 18px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: #64748b;
+        transition: color 0.15s ease;
+    }
+
+    body.role-siswa #layout-menu.siswa-sidebar .siswa-nav-icon svg {
+        width: 18px;
+        height: 18px;
+        stroke: currentColor;
+        stroke-width: 1.9;
+        display: block;
+    }
+
+    body.role-siswa #layout-menu.siswa-sidebar .siswa-nav-link:hover .siswa-nav-icon {
+        color: #334155;
+    }
+
+    body.role-siswa #layout-menu.siswa-sidebar .siswa-nav-label {
+        flex: 1 1 auto;
+        min-width: 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    /* Active State (Soft solid fill + clear ink contrast + crisp indicator bar) */
+    body.role-siswa #layout-menu.siswa-sidebar .menu-item.active > .siswa-nav-link {
+        background-color: #eff6ff;
+        border-color: #dbeafe;
+        color: #1d4ed8;
+        font-weight: 600;
+        padding-left: 13px;
+    }
+
+    body.role-siswa #layout-menu.siswa-sidebar .menu-item.active > .siswa-nav-link:hover {
+        background-color: #e0edff;
+        border-color: #bfdbfe;
+        color: #1e40af;
+    }
+
+    body.role-siswa #layout-menu.siswa-sidebar .menu-item.active > .siswa-nav-link .siswa-nav-icon {
+        color: #2563eb;
+    }
+
+    body.role-siswa #layout-menu.siswa-sidebar .menu-item.active > .siswa-nav-link .siswa-nav-icon svg {
+        stroke-width: 2.15;
+    }
+
+    body.role-siswa #layout-menu.siswa-sidebar .menu-item.active > .siswa-nav-link::before {
+        content: '';
+        position: absolute;
+        left: 3px;
+        top: 8px;
+        bottom: 8px;
+        width: 3px;
+        border-radius: 9999px;
+        background-color: #2563eb;
+    }
+
+    /* ── Collapsed State Styles ──────────────────────────────────────────── */
+    html.siswa-sidebar-collapsed body.role-siswa #layout-menu.siswa-sidebar .siswa-sidebar-header {
+        padding: 0;
+        justify-content: center;
+    }
+
+    html.siswa-sidebar-collapsed body.role-siswa #layout-menu.siswa-sidebar .siswa-brand-link {
+        width: auto;
+        justify-content: center;
+        padding: 4px;
+        gap: 0;
+    }
+
+    html.siswa-sidebar-collapsed body.role-siswa #layout-menu.siswa-sidebar .siswa-brand-meta {
+        display: none;
+    }
+
+    html.siswa-sidebar-collapsed body.role-siswa #layout-menu.siswa-sidebar .menu-inner.siswa-menu-inner {
+        padding: 14px 12px 20px !important;
+        align-items: center !important;
+        gap: 6px !important;
+    }
+
+    /* Hide first group header; turn subsequent group headers into subtle divider */
+    html.siswa-sidebar-collapsed body.role-siswa #layout-menu.siswa-sidebar .siswa-nav-group {
+        padding: 0 !important;
+        margin: 0 !important;
+    }
+
+    html.siswa-sidebar-collapsed body.role-siswa #layout-menu.siswa-sidebar .siswa-nav-group.is-first {
+        display: none !important;
+    }
+
+    html.siswa-sidebar-collapsed body.role-siswa #layout-menu.siswa-sidebar .siswa-nav-group.is-spaced {
+        width: 28px !important;
+        height: 1px !important;
+        background-color: #e2e8f0 !important;
+        margin: 6px auto !important;
+    }
+
+    html.siswa-sidebar-collapsed body.role-siswa #layout-menu.siswa-sidebar .siswa-nav-group-text {
+        display: none;
+    }
+
+    html.siswa-sidebar-collapsed body.role-siswa #layout-menu.siswa-sidebar .siswa-nav-link {
+        width: 44px;
+        height: 40px;
+        padding: 0;
+        margin: 0 auto;
+        justify-content: center;
+        gap: 0;
+    }
+
+    html.siswa-sidebar-collapsed body.role-siswa #layout-menu.siswa-sidebar .menu-item.active > .siswa-nav-link {
+        padding-left: 0;
+        border-color: #bfdbfe;
+    }
+
+    html.siswa-sidebar-collapsed body.role-siswa #layout-menu.siswa-sidebar .menu-item.active > .siswa-nav-link::before {
+        display: none;
+    }
+
+    html.siswa-sidebar-collapsed body.role-siswa #layout-menu.siswa-sidebar .siswa-nav-label {
+        display: none;
+    }
+
+    /* ── Floating Tooltip Portal (Mounted on body; never clipped) ────────── */
+    .siswa-sidebar-tooltip {
+        position: fixed;
+        z-index: 1075;
+        padding: 6px 11px;
+        border-radius: 8px;
+        background-color: #0f172a;
+        color: #ffffff;
+        font-size: 12.5px;
+        font-weight: 500;
+        line-height: 1.3;
+        white-space: nowrap;
+        pointer-events: none;
+        box-shadow: 0 6px 18px rgba(15, 23, 42, 0.18), 0 1px 3px rgba(15, 23, 42, 0.10);
+        opacity: 0;
+        transform: translateY(-50%) translateX(-4px);
+        transition: opacity 0.14s ease, transform 0.14s ease;
+        visibility: hidden;
+    }
+
+    .siswa-sidebar-tooltip::before {
+        content: '';
+        position: absolute;
+        left: -4px;
+        top: 50%;
+        width: 8px;
+        height: 8px;
+        background-color: #0f172a;
+        transform: translateY(-50%) rotate(45deg);
+        border-radius: 1px;
+    }
+
+    .siswa-sidebar-tooltip.is-visible {
+        opacity: 1;
+        visibility: visible;
+        transform: translateY(-50%) translateX(0);
+    }
+}
+
+/* Guarantee portal tooltip is never visible below 1200px even if window resizes */
+@media (max-width: 1199.98px) {
+    .siswa-sidebar-tooltip {
+        display: none !important;
+    }
+}

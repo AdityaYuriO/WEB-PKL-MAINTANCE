@@ -1,10 +1,10 @@
 {
 
-  "name": "SMKN 1 Kawali PKL",
+  "name": "TATA RIKSA K-ONE",
 
-  "short_name": "MyPKL K-ONE",
+  "short_name": "TATA RIKSA K-ONE",
 
-  "start_url": "/login",
+  "start_url": "/",
 
   "display": "standalone",
 

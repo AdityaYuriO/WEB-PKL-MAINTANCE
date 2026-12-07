@@ -47,7 +47,7 @@
                                 <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                             </div>
                             @endif
-                            
+
                             <form action="{{ route('persuratan.suratBalasan.massDownload') }}" method="POST">
                                 @csrf
                                 @foreach ($pengajuans as $pengajuan)
@@ -62,13 +62,13 @@
                                                         <strong>{{ $pengajuan->dataPribadi->name ?? 'Nama Tidak Tersedia' }}</strong>
                                                     </div>
                                                     <div>
-                                                        Kelas: {{ $pengajuan->dataPribadi->kelas->kelas ?? '-' }} {{ $pengajuan->dataPribadi->kelas->name_kelas ?? '-' }}
+                                                        Kelas: {{ $pengajuan->dataPribadi->kelas->name_kelas ?? '-' }}
                                                     </div>
                                                     <div> Status : {{ $pengajuan->status ?? '' }}</div>
                                                 </div>
                                             </div>
                                             <div class="d-none d-md-flex gap-2">
-                                                <a href="{{ route('persuratan.suratBalasan.download', $pengajuan->id) }}" 
+                                                <a href="{{ route('persuratan.suratBalasan.download', $pengajuan->id) }}"
                                                    class="btn btn-success"
                                                    {{ $pengajuan->status !== 'diterima' ? 'disabled' : '' }}>
                                                     <i class="fas fa-download"></i> Download Surat Balasan
@@ -77,12 +77,12 @@
                                         </div>
                                     </div>
                                 @endforeach
-                            
+
                                 <button type="submit" class="btn btn-primary mt-3">
                                     <i class="fas fa-file-pdf"></i> Download Semua PDF Terpilih
                                 </button>
                             </form>
-                            
+
                         @endif
                     </div>
                 </div>

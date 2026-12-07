@@ -29,7 +29,7 @@
                                 <i class="fas fa-calendar-day fa-2x"></i>
                             </div>
                             <div>
-                                <h5 class="alert-heading mb-1">Perhatian â€” Hari Libur Hari Ini</h5>
+                                <h5 class="alert-heading mb-1">Perhatian — Hari Libur Hari Ini</h5>
                                 <p class="mb-1">Beberapa IDUKA memiliki hari libur hari ini. Data absensi untuk IDUKA
                                     tersebut mungkin tidak lengkap atau dinonaktifkan.</p>
                                 <ul class="mb-0">
@@ -1016,7 +1016,8 @@
                 const button = event.relatedTarget;
 
                 // Extract info from data-bs-* attributes
-                const kelas = button.getAttribute('data-kelas');
+
+
                 const total = button.getAttribute('data-total');
                 const sudahAbsen = button.getAttribute('data-sudah-absen');
                 const belumAbsen = button.getAttribute('data-belum-absen');

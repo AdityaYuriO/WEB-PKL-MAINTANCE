@@ -7,6 +7,7 @@ use App\Models\Iduka;
 use App\Models\PengajuanPkl;
 use App\Models\PengajuanUsulan;
 use App\Models\UsulanIduka;
+use App\Models\DataPribadi;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -76,10 +77,10 @@ class PengajuanPklController extends Controller
     {
         $iduka_id = auth()->user()->iduka_id;
         $iduka = Iduka::findOrFail($iduka_id);
-        $sisa_kuota = $iduka->kuota_pkl - PengajuanPkl::where('iduka_id', $iduka_id)
-            ->where('status', 'diterima')
-            ->count();
-
+        //$sisa_kuota = $iduka->kuota_pkl - PengajuanPkl::where('iduka_id', $iduka_id)
+            //->where('status', 'diterima')
+            //->count();
+        $sisa_kuota = $iduka->kuota_pkl - $iduka->kuota_terisi;
 
         // Ambil hanya pengajuan yang statusnya "proses"
         $pengajuans = PengajuanPkl::with(['dataPribadi.user', 'dataPribadi.kelas'])
@@ -131,19 +132,32 @@ class PengajuanPklController extends Controller
         $iduka = Iduka::findOrFail($pengajuan->iduka_id);
 
         // Cek apakah kuota tersedia
-        if ($iduka->kuota_pkl > 0) {
+	$sisa_kuota = $iduka->kuota_pkl  - $iduka->kuota_terisi;
+        if ($sisa_kuota > 0) {
             // Kurangi kuota IDUKA
-            $iduka->decrement('kuota_pkl');
+            //$iduka->decrement('kuota_pkl');
+           
+            $tahunAjaran = '2';
+
+            $terisi = $pengajuan
+                ::where('status', 'diterima')
+                ->whereHas('DataPribadi', function ($query) use ($tahunAjaran) {
+                    $query->where('tahun_ajaran_id', $tahunAjaran);
+                })
+                ->count();
+
+            $sisa = $iduka->kuota_pkl - $terisi;
+            $iduka->increment('kuota_terisi');
 
             // Ubah status pengajuan menjadi diterima
             $pengajuan->update(['status' => 'diterima']);
 
-            // ✅ Ambil data user terkait siswa
+            // ? Ambil data user terkait siswa
             $user = \App\Models\User::find($pengajuan->siswa_id);
             if ($user) {
                 $idukaLama = $user->iduka_id; // simpan iduka lama sebelum update
 
-                // ✅ Update iduka_id siswa di tabel users
+                // ? Update iduka_id siswa di tabel users
                 $user->update(['iduka_id' => $pengajuan->iduka_id]);
                 
             }

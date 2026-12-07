@@ -236,7 +236,7 @@
                             alt="Foto Institusi"
                             class="img-thumbnail"
                             style="max-width: 200px; max-height: 200px;">
-                      
+
                         @else
                         <span class="text-muted">Tidak ada foto</span>
                         @endif
@@ -248,7 +248,7 @@
             <ol>
                 <li>
                     Seluruh data <strong>institusi/ perusahaan tempat PKL</strong> diinput melalui link
-                    <a href="https://bit.ly/DataDUDIKA2024" target="_blank">https://bit.ly/DataDUDIKA2024</a>
+                    <a href="https://bit.ly/DataIDUKA2026" target="_blank">https://bit.ly/DataIDUKA2026</a>
                 </li>
                 <li>
                     Jika cetak sertifikat atau surat keterangan PKL akan dibantu oleh pihak sekolah, mohon untuk dapat mengirimkan <strong>Logo dan Kop surat perusahaan</strong> untuk kami cantumkan di berkas Sertifikat.
@@ -292,7 +292,7 @@
             <tr>
                 <td>{{ $index + 1 }}. {{ $atp->atp->atp ?? '-' }}</td>
                 <td>
-                   
+
                     @if($atp->is_selected == 1)
                     <strong style="color:green">TERPILIH</strong>
                     @else

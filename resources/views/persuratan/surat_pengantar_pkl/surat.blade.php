@@ -216,7 +216,7 @@
     <div class="content">
         <div class="two-column-section">
             <div class="left-column">
-                <p class="letter-info">Nomor&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: ………………..</p>
+                <p class="letter-info">Nomor&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: 671/TU.01.02/SMKN1KWL</p>
                 <p class="letter-info">Lampiran : -</p>
                 <p class="letter-info">Perihal&nbsp;&nbsp;&nbsp;&nbsp;: Pengantar Pelaksanaan
                     Praktik<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Kerja
@@ -229,9 +229,9 @@
                 </p>
                 <div class="recipient-box">
                     <p>Kepada :</p>
-                    <p>Yth. Pimpinan <strong>{{ strtoupper($iduka->nama_pimpinan ?? '-') }}</strong></p>
-                    <p>Di</p>
-                    <p class="recipient-location">{{ ucwords(strtolower($iduka->alamat ?? '-')) }}</p>
+                    <p>Yth. Pimpinan <strong>{{ strtoupper($iduka->nama ?? '-') }}</strong></p>
+                    <p>Di tempat</p>
+                    {{-- <p class="recipient-location">{{ ucwords(strtolower($iduka->alamat ?? '-')) }}</p> --}}
                 </div>
             </div>
         </div>
@@ -261,7 +261,7 @@
                         <td style="text-align:center">{{ $index + 1 }}</td>
                         <td>{{ strtoupper($item->name) }}</td>
                         <td style="text-align:center">
-                            {{ $item->kelas->kelas ?? '-' }} {{ $item->kelas->name_kelas ?? '' }}
+                            {{ $item->kelas->name_kelas ?? '' }}
                         </td>
                         <td style="text-align:center">{{ $item->nip ?? '-' }}</td>
                         <td>{{ $item->kelas->konke->name_konke ?? '-' }}</td>
@@ -273,8 +273,8 @@
 
         <p class="body-text">
             Untuk melaksanakan Praktik Kerja Lapangan dalam rangka Pendidikan Sistem Ganda (PSG) pada Institusi/
-            Perusahaan saudara selama waktu Pelaksanaan dari tanggal 13 Oktober 2025 s.d 14
-            Februari 2026. Pada akhir kegiatan Praktik Kerja Lapangan, siswa diwajibkan menyerahkan Jurnal Kegiatan PKL
+            Perusahaan saudara selama waktu Pelaksanaan dari tanggal 1 November 2026 s.d 28
+            Februari 2027. Pada akhir kegiatan Praktik Kerja Lapangan, siswa diwajibkan menyerahkan Jurnal Kegiatan PKL
             baik yang cetak maupun Online
             yang telah diketahui dan disetujui oleh pihak institusi/ perusahaan, sebagai salah satu acuan dalam menilai
             kegiatan PKL siswa.
@@ -291,7 +291,7 @@
 
         <div class="signature-section">
             @php
-                $ttdPath = public_path('images/ttd_kepsek.png');
+                $ttdPath = public_path('images/ttd_kepsek_baru.jpeg');
                 $ttdBase64 = '';
                 if (file_exists($ttdPath)) {
                     $ttdBase64 = base64_encode(file_get_contents($ttdPath));

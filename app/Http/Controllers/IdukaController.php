@@ -72,68 +72,59 @@ class IdukaController extends Controller
     }
     public function updateiduka(Request $request, $id)
     {
-        $iduka = Iduka::findOrFail($id);
+        $iduka = Iduka::with('user')->findOrFail($id);
 
-        $validated = $request->validate([
-            'nama' => 'required',
-            'nama_pimpinan' => 'required',
-            'nip_pimpinan' => 'required',
-            'no_hp_pimpinan' => 'required',
-            'jabatan' => 'required',
-            'alamat' => 'required',
-            'kode_pos' => 'required',
-            'telepon' => 'required',
-            'email' => 'required|email',
-            'bidang_industri' => 'required',
-            'kerjasama' => 'required',
-            'kuota_pkl' => 'required|integer',
+$validated = $request->validate([
+    'nama' => 'required',
+    'nama_pimpinan' => 'required',
+    'nip_pimpinan' => 'required',
+    'no_hp_pimpinan' => 'required',
+    'jabatan' => 'required',
+    'alamat' => 'required',
+    'kode_pos' => 'required',
+    'telepon' => 'required',
+    'email' => 'required|email',
+    'bidang_industri' => 'required',
+    'kerjasama' => 'required',
+    'kuota_pkl' => 'required|integer',
+    'password' => 'nullable|min:6'
+]);
+
+DB::transaction(function () use ($request, $iduka) {
+
+    // update iduka
+    $iduka->update([
+        'nama' => $request->nama,
+        'nama_pimpinan' => $request->nama_pimpinan,
+        'nip_pimpinan' => $request->nip_pimpinan,
+        'no_hp_pimpinan' => $request->no_hp_pimpinan,
+        'jabatan' => $request->jabatan,
+        'alamat' => $request->alamat,
+        'kode_pos' => $request->kode_pos,
+        'telepon' => $request->telepon,
+        'email' => $request->email,
+        'bidang_industri' => $request->bidang_industri,
+        'kerjasama' => $request->kerjasama,
+        'kuota_pkl' => $request->kuota_pkl,
+        'rekomendasi' => $request->has('rekomendasi') ? 1 : 0,
+        'kerjasama_lainnya' => $request->kerjasama === 'Lainnya'
+            ? $request->kerjasama_lainnya
+            : null
+    ]);
+
+    // update user (AMAN NULL)
+    if ($iduka->user) {
+        $iduka->user->update([
+            'name' => $request->nama,
+            'email' => $request->email,
+            'password' => $request->filled('password')
+                ? Hash::make($request->password)
+                : $iduka->user->password,
         ]);
+    }
 
-        DB::beginTransaction();
-
-        try {
-            // Update data iduka
-            $iduka->update([
-                'nama' => $request->nama,
-                'nama_pimpinan' => $request->nama_pimpinan,
-                'nip_pimpinan' => $request->nip_pimpinan,
-                'no_hp_pimpinan' => $request->no_hp_pimpinan,
-                'jabatan' => $request->jabatan,
-                'alamat' => $request->alamat,
-                'kode_pos' => $request->kode_pos,
-                'telepon' => $request->telepon,
-                'email' => $request->email,
-                'bidang_industri' => $request->bidang_industri,
-                'kerjasama' => $request->kerjasama,
-                'kuota_pkl' => $request->kuota_pkl,
-                'rekomendasi' => $request->has('rekomendasi') ? 1 : 0,
-                'kerjasama_lainnya' => $request->kerjasama === 'Lainnya' ? $request->kerjasama_lainnya : null
-            ]);
-
-            // Update user terkait
-            $user = User::where('iduka_id', $iduka->id)->first();
-            if ($user) {
-                $userData = [
-                    'name' => $request->nama,
-                    'nip' => $request->email,
-                ];
-
-                if ($request->filled('password')) {
-                    $userData['password'] = Hash::make($request->password);
-                }
-
-                $user->update($userData);
-            }
-
-            DB::commit();
-
-            return redirect()->back()->with('success', 'Data IDUKA berhasil diperbarui.');
-        } catch (\Exception $e) {
-            DB::rollBack();
-            return redirect()->back()
-                ->with('error', 'Gagal memperbarui data: ' . $e->getMessage())
-                ->withInput();
-        }
+});
+return redirect()->back()->with('success', 'Data IDUKA berhasil diperbarui.');
     }
 
     public function updateTanggal(Request $request, $id)
@@ -212,30 +203,55 @@ class IdukaController extends Controller
 
             // Update Pembimbing
             if ($pembimbing) {
-                $pembimbing->update([
+                /* $pembimbing->update([
                     'name' => $request->nama_pembimbing,
                     'nip' => $request->nip_pembimbing,
                     'no_hp' => $request->no_hp_pembimbing,
                     'password' => Hash::make($request->password),
-                ]);
+                ]); */
+
+                $updatePembimbing = [
+                    'name' => $request->nama_pembimbing,
+                    'nip' => $request->nip_pembimbing,
+                    'no_hp' => $request->no_hp_pembimbing,
+                ];
+
+                if ($request->filled('password')) {
+                    $updatePembimbing['password'] = Hash::make($request->password);
+                }
+
+                $pembimbing->update($updatePembimbing);
 
                 // Update User
-                $user->update([
+                if($user)
+                    {
+                    $user->update([
                     'name' => $request->nama,
                     'nip' => $request->email,
                     'password' => $request->filled('password') ? Hash::make($request->password) : $user->password,
-                ]);
+                ]);}
+
             } else {
-                User::create([
+                /* User::create([
                     'iduka_id' => $iduka->id,
                     'name' => $request->nama_pembimbing,
                     'nip' => $request->nip_pembimbing,
                     'password' => Hash::make($request->password),
                     'role' => 'ppkl',
+                ]); */
+
+                $newUser = User::create([
+                    'iduka_id' => $iduka->id,
+                    'name' => $request->nama_pembimbing,
+                    'nip' => $request->nip_pembimbing,
+                    'password' => $request->filled('password')
+                        ? Hash::make($request->password)
+                        : null,
+                    'role' => 'ppkl',
                 ]);
 
                 Pembimbing::create([
-                    'user_id' => $iduka->user_id,
+                    'user_id' => $newUser->id,
                     'name' => $request->nama_pembimbing,
                     'nip' => $request->nip_pembimbing,
                     'no_hp' => $request->no_hp_pembimbing,

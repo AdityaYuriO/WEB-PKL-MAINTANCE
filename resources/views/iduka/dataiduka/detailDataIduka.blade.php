@@ -108,8 +108,8 @@
                 <div class="container-xxl flex-grow-1 container-p-y">
                     <div class="row">
 
-                        <div class="card mb-3">
-                            <div class="card-body">
+                        <div class="card mb-3" style="overflow: visible;">
+                            <div class="card-body ">
                                 <div class="d-flex justify-content-between align-items-center">
                                     <h5 class="mb-0">Detail Data Institusi / Perusahaan</h5>
 
@@ -162,7 +162,7 @@
                                                 <li>
                                                     <a href="{{ route('detailIduka.pdf', $iduka->id) }}"
                                                         class="dropdown-item">
-                                                        <span class="text-danger">Export PDF</span>
+                                                        <span class="text-danger">Export PDF 1</span>
                                                     </a>
                                                 </li>
                                                 {{-- Download PDF ATP (Tersedia di Dropdown untuk semua ukuran layar) --}}
@@ -253,6 +253,10 @@
                                             <td>: {{ $iduka->kuota_pkl }}</td>
                                         </tr>
                                         <tr>
+                                            <td><i class="bi bi-people"></i> Jumlah Kuota Terisi</td>
+                                            <td>: {{ $iduka->kuota_terisi }}</td>
+                                        </tr>
+                                        <tr>
                                             <td><i class="bi bi-people"></i> Durasi kerjasama</td>
                                             <td>:
                                                 @if ($iduka->mulai_kerjasama && $iduka->akhir_kerjasama)
@@ -314,7 +318,7 @@
             aria-labelledby="editKelasModalLabel{{ $iduka->id }}" aria-hidden="true">
             <div class="modal-dialog modal-lg">
                 <div class="modal-content">
-                    <div class="modal-header bg-primary text-white">
+                    <div class="modal-header bg-primary text-white iduka-edit-modal-header">
                         <h5 class="modal-title" id="editKelasModalLabel{{ $iduka->id }}">Edit Data {{ $iduka->nama }}
                         </h5>
                         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
@@ -477,7 +481,7 @@
                             @endif
                         </div>
                         <div class="modal-footer">
-                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                            {{-- <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button> --}}
                             <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
                         </div>
 
@@ -531,4 +535,3 @@
 
     </html>
 @endsection
-

@@ -55,7 +55,7 @@ class UsulanIdukaController extends Controller
 
         UsulanIduka::create([
             'user_id' => $user->id,
-            'konke_id' => $dataPribadi->konke_id, // Tambahkan konke_id
+            'konke_id' => $user->konke_id, // ambil dari users, konsisten dengan filter di KaprogController
             'nama' => $request->nama,
             'nama_pimpinan' => $request->nama_pimpinan,
             'nip_pimpinan' => $request->nip_pimpinan,
@@ -134,7 +134,7 @@ class UsulanIdukaController extends Controller
             // Simpan data
             $pengajuan = PengajuanUsulan::create([
                 'user_id' => $user->id,
-                'konke_id' => $dataPribadi->konke_id,
+                'konke_id' => $user->konke_id, // ambil dari users, konsisten dengan filter di KaprogController
                 'iduka_id' => $iduka_id,
                 'status' => 'proses',
                 'tanggal_pengajuan' => now(), // tambahkan timestamp

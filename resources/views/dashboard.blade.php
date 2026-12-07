@@ -1,6 +1,9 @@
-﻿@extends('layout.main')
+@extends('layout.main')
 
 @section('content')
+@if (auth()->check() && auth()->user()->role === 'guru')
+    @include('guru.dashboard')
+@else
     <div class="container-fluid"><br>
         <div class="content-wrapper">
             <div class="container-xxl flex-grow-1 container-p-y">
@@ -15,17 +18,28 @@
                                                 <i class="fas fa-hand-wave" style="font-size:20px;color:#3b82f6;"></i>
                                             </div>
                                             <div>
-                                                <h5 class="card-title mb-0" style="color:#0f172a;">Halo, {{ Auth::user()->name }}!</h5>
+                                                <h5 class="card-title mb-0" style="color:#0f172a;">Halo, {{ Auth::user()->profile->nama ?? Auth::user()->name }}!</h5>
                                                 <small style="color:#64748b;">Selamat datang kembali</small>
                                             </div>
                                         </div>
 
                                         @if (auth()->user()->role == 'siswa')
-                                            <p class="mb-3" style="color:#64748b;font-size:14px;">Data kamu belum terisi sepenuhnya nih. Ayo isi terlebih dahulu!</p>
-                                            <a href="{{ route('siswa.data_pribadi.create') }}"
-                                                class="btn btn-sm btn-outline-primary">
-                                                <i class="fas fa-edit"></i> Lengkapi Data
-                                            </a>
+                                            @php
+                                                $lengkap = auth()->user()->isDataPribadiLengkap();
+                                            @endphp
+                                            @if (!$lengkap)
+                                                <p class="mb-3" style="color:#64748b;font-size:14px;">Data kamu belum terisi sepenuhnya nih. Ayo lengkapi terlebih dahulu untuk kelancaran proses PKL!</p>
+                                                <a href="{{ route('siswa.data_pribadi.create') }}"
+                                                    class="btn btn-sm btn-outline-primary">
+                                                    <i class="fas fa-edit"></i> Lengkapi Data
+                                                </a>
+                                            @else
+                                                <p class="mb-3" style="color:#64748b;font-size:14px;">Selamat datang di WebPKL. Kelola absensi dan jurnal PKL Anda dengan mudah.</p>
+                                                <a href="{{ route('siswa.data_pribadi.create') }}"
+                                                    class="btn btn-sm btn-outline-primary">
+                                                    <i class="fas fa-id-card"></i> Lihat Data Pribadi
+                                                </a>
+                                            @endif
                                         @elseif(in_array(auth()->user()->role, ['guru', 'hubin', 'kaprog']))
                                             <p class="mb-3" style="color:#64748b;font-size:14px;">Silakan lakukan absensi berbasis lokasi Anda</p>
 
@@ -288,8 +302,10 @@
             </div>
         </div>
     </div>
+@endif
 @endsection
 
+@if (!auth()->check() || auth()->user()->role !== 'guru')
 <!-- Modal untuk Izin/Sakit -->
 <div class="modal fade" id="izinModal" tabindex="-1" aria-labelledby="izinModalLabel" aria-hidden="true">
     <div class="modal-dialog">
@@ -389,7 +405,7 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css" />
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
-@if (in_array(auth()->user()->role, ['guru', 'hubin', 'kaprog']))
+@if (in_array(auth()->user()->role, ['hubin', 'kaprog']))
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             console.log('=== SCRIPT LOADED ===');
@@ -918,5 +934,6 @@
             console.log('=== SCRIPT READY ===');
         });
     </script>
+@endif
 @endif
 

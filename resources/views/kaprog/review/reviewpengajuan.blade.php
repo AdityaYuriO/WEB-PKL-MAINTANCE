@@ -1,4 +1,4 @@
-﻿@extends('layout.main')
+@extends('layout.main')
 
 @section('content')
 <div class="container-fluid">
@@ -23,8 +23,8 @@
                                 Riwayat
                             </a>
                         </div>
-                    
-                    </div>                    
+
+                    </div>
                 </div>
 
                 <div class="col-md-12 mt-3">
@@ -50,9 +50,10 @@
 
                     @foreach($pengajuanUsulans->groupBy('iduka_id') as $iduka_id => $pengajuanGroup)
                     @php
-                    $filteredPengajuan = $pengajuanGroup->filter(function($item) {
-                        return $item->status === 'sudah';
-                    });
+                    // Catatan: kolom 'status' di cetak_usulans tidak pernah diubah jadi 'sudah' oleh kode manapun,
+                    // jadi filter di sini dihapus. Yang menentukan "pending atau sudah dikirim" adalah kolom 'dikirim',
+                    // dan itu sudah difilter di controller (KaprogController::reviewPengajuan).
+                    $filteredPengajuan = $pengajuanGroup;
                     @endphp
 
                     @if($filteredPengajuan->count() > 0)
@@ -117,7 +118,7 @@
                                         </form>
                                     </li>
                                 </ul>
-                            </div>                            
+                            </div>
                         </div>
                     </div>
                     @endif
