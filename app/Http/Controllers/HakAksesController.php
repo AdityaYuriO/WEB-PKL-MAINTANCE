@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\AbsensiGuru;
+use App\Models\HelpCsAgent;
 use App\Models\PengajuanPkl;
 use App\Models\PengajuanUsulan;
 use App\Models\User;
@@ -176,6 +177,14 @@ $riwayatPindahPkl = PindahPkl::where('siswa_id', $user->id)
     {
         return view('dashboard');
     }
+
+    public function administrator()
+    {
+        $user = Auth::user();
+        $activeCsAgent = HelpCsAgent::resolveActiveWebAgent($user);
+
+        return view('administrator.dashboard', compact('activeCsAgent'));
+    }
     public function index()
     {
         return view('login');
@@ -218,6 +227,8 @@ $riwayatPindahPkl = PindahPkl::where('siswa_id', $user->id)
                 return redirect()->route('kepsek.dashboard');
             } elseif (Auth::user()->role == 'pendamping') {
                 return redirect()->route('pendamping.dashboard');
+            } elseif (Auth::user()->role == 'administrator') {
+                return redirect()->route('administrator.dashboard');
             }
         } else {
             return redirect('/login')->withErrors('Username dan Password yang dimasukkan tidak sesuai')->withInput();

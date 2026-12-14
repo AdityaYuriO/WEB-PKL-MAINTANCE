@@ -47,6 +47,14 @@ use App\Http\Controllers\ProkerController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RateHubRatingController;
 use App\Http\Controllers\HakAksesController;
+use App\Http\Controllers\HelpCsPanelController;
+use App\Http\Controllers\HelpCsTicketController;
+use App\Http\Controllers\HelpFaqController;
+use App\Http\Controllers\HelpHubinAgentController;
+use App\Http\Controllers\HelpNotificationController;
+use App\Http\Controllers\HelpStudentPanelController;
+use App\Http\Controllers\HelpTicketController;
+use App\Http\Middleware\EnsureHelpCsAgent;
 use App\Http\Controllers\IdukaAtpController;
 use App\Http\Controllers\PembimbingController;
 use App\Http\Controllers\PersuratanController;
@@ -189,6 +197,15 @@ Route::middleware(['auth', 'hakakses:siswa'])->group(function () {
     Route::put('/jurnal/{jurnal}', [JournalController::class, 'update'])->name('jurnal.update');
     Route::delete('/jurnal/{jurnal}', [JournalController::class, 'destroy'])->name('jurnal.destroy');
     Route::get('/jurnal/riwayat', [JournalController::class, 'riwayat'])->name('jurnal.riwayat');
+
+    // Halaman UI Help Center untuk siswa (terpisah dari /pusat-bantuan Surat Pengantar)
+    Route::get('/help-center', [HelpStudentPanelController::class, 'index'])
+        ->middleware('throttle:60,1,help_student_page')
+        ->name('help-center.index');
+    Route::get('/help-center/tickets/{id}', [HelpStudentPanelController::class, 'showTicket'])
+        ->middleware('throttle:60,1,help_student_page')
+        ->whereNumber('id')
+        ->name('help-center.tickets.detail');
 });
 
 // Proxy pengiriman rating widget RateHub (session siswa WebPKL -> server-to-server RateHub)
@@ -196,7 +213,97 @@ Route::post('/api/ratehub/rating', [RateHubRatingController::class, 'store'])
     ->middleware(['auth', 'throttle:30,1'])
     ->name('ratehub.rating.store');
 
+// Help Center FAQ, Tiket, dan Pesan untuk siswa (session WebPKL + role siswa)
+Route::prefix('siswa/help-center')
+    ->name('siswa.help-center.')
+    ->middleware(['auth', 'hakakses:siswa'])
+    ->group(function () {
+        Route::get('/faqs', [HelpFaqController::class, 'index'])
+            ->middleware('throttle:60,1,help_faqs')
+            ->name('faqs.index');
+        Route::get('/faqs/{id}', [HelpFaqController::class, 'show'])
+            ->middleware('throttle:60,1,help_faqs')
+            ->whereNumber('id')
+            ->name('faqs.show');
 
+        Route::get('/tickets', [HelpTicketController::class, 'index'])
+            ->middleware('throttle:120,1,help_tickets_read')
+            ->name('tickets.index');
+        Route::post('/tickets', [HelpTicketController::class, 'store'])
+            ->middleware('throttle:15,1,help_tickets_create')
+            ->name('tickets.store');
+        Route::get('/tickets/{id}', [HelpTicketController::class, 'show'])
+            ->middleware('throttle:120,1,help_tickets_read')
+            ->whereNumber('id')
+            ->name('tickets.show');
+        Route::post('/tickets/{id}/messages', [HelpTicketController::class, 'storeMessage'])
+            ->middleware('throttle:30,1,help_messages_create')
+            ->whereNumber('id')
+            ->name('tickets.messages.store');
+    });
+
+// Help Center Panel, Pengaturan Pribadi, Chat & Manajemen Tiket untuk seluruh agen CS aktif (termasuk non-Hubin)
+Route::prefix('cs/help-center')
+    ->name('cs.help-center.')
+    ->middleware(['auth', EnsureHelpCsAgent::class])
+    ->group(function () {
+        Route::get('/', [HelpCsPanelController::class, 'agentPanel'])
+            ->middleware('throttle:60,1,help_cs_panel_view')
+            ->name('panel');
+        Route::patch('/availability', [HelpCsPanelController::class, 'updateAvailability'])
+            ->middleware('throttle:30,1,help_cs_agent_availability')
+            ->name('availability.update');
+        Route::get('/telegram/status', [HelpCsPanelController::class, 'telegramStatus'])
+            ->middleware('throttle:30,1,help_cs_tg_status')
+            ->name('telegram.status');
+        Route::post('/telegram/verification-code', [HelpCsPanelController::class, 'generateVerificationCode'])
+            ->middleware('throttle:10,1,help_cs_tg_verify')
+            ->name('telegram.verification-code');
+        Route::delete('/telegram/connection', [HelpCsPanelController::class, 'disconnectTelegram'])
+            ->middleware('throttle:15,1,help_cs_tg_disconnect')
+            ->name('telegram.disconnect');
+
+        Route::get('/tickets', [HelpCsTicketController::class, 'index'])
+            ->middleware('throttle:120,1,help_cs_tickets_read')
+            ->name('tickets.index');
+        Route::get('/tickets/{id}', [HelpCsTicketController::class, 'show'])
+            ->middleware('throttle:120,1,help_cs_tickets_read')
+            ->whereNumber('id')
+            ->name('tickets.show');
+        Route::post('/tickets/{id}/messages', [HelpCsTicketController::class, 'storeMessage'])
+            ->middleware('throttle:40,1,help_cs_messages_create')
+            ->whereNumber('id')
+            ->name('tickets.messages.store');
+        Route::patch('/tickets/{id}/status', [HelpCsTicketController::class, 'updateStatus'])
+            ->middleware('throttle:30,1,help_cs_tickets_status')
+            ->whereNumber('id')
+            ->name('tickets.status.update');
+        Route::post('/tickets/{id}/reopen', [HelpCsTicketController::class, 'reopen'])
+            ->middleware('throttle:20,1,help_cs_tickets_reopen')
+            ->whereNumber('id')
+            ->name('tickets.reopen');
+    });
+
+
+
+// Endpoint sinkronisasi & read-tracking notifikasi Help Center lintas role (siswa, CS, Hubin)
+Route::prefix('help-center/notifications')
+    ->name('help-center.notifications.')
+    ->middleware(['auth'])
+    ->group(function () {
+        Route::get('/poll', [HelpNotificationController::class, 'poll'])
+            ->middleware('throttle:120,1,help_notifications_poll')
+            ->name('poll');
+        Route::get('/{id}/open', [HelpNotificationController::class, 'open'])
+            ->middleware('throttle:60,1,help_notifications_open')
+            ->name('open');
+        Route::post('/{id}/read', [HelpNotificationController::class, 'markRead'])
+            ->middleware('throttle:60,1,help_notifications_read')
+            ->name('read');
+        Route::post('/read-all', [HelpNotificationController::class, 'markAllRead'])
+            ->middleware('throttle:30,1,help_notifications_read_all')
+            ->name('read-all');
+    });
 
 Route::middleware(['auth', 'hakakses:hubin'])->group(function () {
     Route::get('/dashboard/hubin', [HakAksesController::class, 'hubin'])->name('hubin.dashboard');
@@ -224,6 +331,53 @@ Route::middleware(['auth', 'hakakses:hubin'])->group(function () {
     Route::get('/pusat-bantuan', [SuratPengantarController::class, 'index'])->name('pusatbantuan.index');
     Route::post('/pusat-bantuan/store', [SuratPengantarController::class, 'store'])->name('surat.store');
     Route::post('/pusat-bantuan/update/{id}', [SuratPengantarController::class, 'update'])->name('surat.update');
+
+    // Panel CS Help Center khusus role hubin (terpisah dari /pusat-bantuan Surat Pengantar)
+    Route::prefix('hubin/help-center')
+        ->name('hubin.help-center.')
+        ->group(function () {
+            Route::get('/', [HelpCsPanelController::class, 'index'])
+                ->middleware('throttle:60,1,help_cs_panel_view')
+                ->name('index');
+            Route::post('/agent/activate', [HelpCsPanelController::class, 'activateAgent'])
+                ->middleware('throttle:10,1,help_cs_agent_activate')
+                ->name('agent.activate');
+            Route::patch('/agent/availability', [HelpCsPanelController::class, 'updateAvailability'])
+                ->middleware([EnsureHelpCsAgent::class, 'throttle:30,1,help_cs_agent_availability'])
+                ->name('agent.availability');
+            Route::get('/telegram/status', [HelpCsPanelController::class, 'telegramStatus'])
+                ->middleware([EnsureHelpCsAgent::class, 'throttle:30,1,help_cs_tg_status'])
+                ->name('telegram.status');
+            Route::post('/telegram/verification-code', [HelpCsPanelController::class, 'generateVerificationCode'])
+                ->middleware([EnsureHelpCsAgent::class, 'throttle:10,1,help_cs_tg_verify'])
+                ->name('telegram.verification-code');
+
+            // Manajemen Agen CS & Pemantauan Tiket Lintas Agen (khusus role hubin)
+            Route::get('/agents', [HelpHubinAgentController::class, 'index'])
+                ->middleware('throttle:60,1,help_hubin_agents_read')
+                ->name('agents.index');
+            Route::get('/agents/candidates', [HelpHubinAgentController::class, 'candidates'])
+                ->middleware('throttle:60,1,help_hubin_agents_read')
+                ->name('agents.candidates');
+            Route::post('/agents', [HelpHubinAgentController::class, 'store'])
+                ->middleware('throttle:20,1,help_hubin_agents_write')
+                ->name('agents.store');
+            Route::patch('/agents/{id}', [HelpHubinAgentController::class, 'update'])
+                ->middleware('throttle:30,1,help_hubin_agents_write')
+                ->whereNumber('id')
+                ->name('agents.update');
+            Route::delete('/agents/{id}/telegram', [HelpHubinAgentController::class, 'disconnectTelegram'])
+                ->middleware('throttle:20,1,help_hubin_agents_write')
+                ->whereNumber('id')
+                ->name('agents.telegram.disconnect');
+            Route::get('/tickets', [HelpHubinAgentController::class, 'ticketsIndex'])
+                ->middleware('throttle:120,1,help_hubin_tickets_read')
+                ->name('tickets.index');
+            Route::get('/tickets/{id}', [HelpHubinAgentController::class, 'ticketsShow'])
+                ->middleware('throttle:120,1,help_hubin_tickets_read')
+                ->whereNumber('id')
+                ->name('tickets.show');
+        });
 
 
     Route::get('/daftar/data-iduka', [DaftarIdukaController::class, 'index'])->name('hubin.iduka.daftar');
@@ -694,6 +848,12 @@ Route::middleware(['auth', 'hakakses:kepsek'])->group(function () {
     Route::get('/kepsek/siswa/{id}/detail', [SiswaController::class, 'show'])->name('kepsek.siswa.detail');
 
     Route::get('/kepsek/siswa', [SiswaController::class, 'index'])->name('kepsek.siswa.index');
+});
+
+//Administrator
+Route::middleware(['auth', 'hakakses:administrator'])->group(function () {
+    Route::get('/dashboard/administrator', [HakAksesController::class, 'administrator'])
+        ->name('administrator.dashboard');
 });
 
 

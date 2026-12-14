@@ -7,7 +7,11 @@
     $isGuruNilaiAkhirActive = Request::routeIs('nilai-akhir.*') || Request::routeIs('sertifikat.*');
     $isGuruMonitoringActive = Request::routeIs('monitoring.*');
     $isGuruRekapActive      = Request::routeIs('rekap.absensi.*');
-    $isGuruMoreActive       = $isGuruPenilaianActive || $isGuruNilaiAkhirActive || $isGuruMonitoringActive || $isGuruRekapActive;
+    $isGuruHelpCenterAgent  = auth()->check() && \App\Models\HelpCsAgent::resolveActiveWebAgent(auth()->user()) !== null;
+    $isGuruHelpCenterActive = Request::routeIs('cs.help-center.*');
+    $isGuruMoreActive       = $isGuruPenilaianActive || $isGuruNilaiAkhirActive || $isGuruMonitoringActive || $isGuruRekapActive || ($isGuruHelpCenterAgent && $isGuruHelpCenterActive);
+    $guruNavUnreadCount     = (int) ($navbarHelpUnreadSummary['unread_messages_count'] ?? 0);
+    $guruNavUnreadText      = $guruNavUnreadCount > 9 ? '9+' : ($guruNavUnreadCount > 0 ? (string) $guruNavUnreadCount : '');
 @endphp
 
 <style>
@@ -543,7 +547,10 @@
                 aria-expanded="false"
                 aria-controls="guru-more-drawer"
                 title="Menu Lainnya">
-            @if ($isGuruMoreActive)
+            @if ($isGuruHelpCenterAgent)
+                <span class="guru-more-unread-badge{{ $guruNavUnreadCount > 0 ? '' : ' is-empty' }}" data-hc-unread-badge="cs" aria-hidden="true">{{ $guruNavUnreadText }}</span>
+            @endif
+            @if ($isGuruMoreActive && (! $isGuruHelpCenterAgent || $guruNavUnreadCount === 0))
                 <span class="guru-more-dot" aria-hidden="true"></span>
             @endif
             <div class="nav-icon">
@@ -630,6 +637,21 @@
                     <span class="guru-drawer-active-pill">Aktif</span>
                 @endif
             </a>
+
+            @if ($isGuruHelpCenterAgent)
+                <a href="{{ route('cs.help-center.panel') }}"
+                   class="guru-drawer-item {{ $isGuruHelpCenterActive ? 'active' : '' }}"
+                   title="Panel CS Help Center">
+                    <span class="guru-drawer-item-icon" aria-hidden="true">
+                        <x-guru-icon-3d name="help-center" size="28" />
+                    </span>
+                    <span class="guru-drawer-item-title">Help Center CS</span>
+                    <span class="hc-menu-unread-badge{{ $guruNavUnreadCount > 0 ? '' : ' is-empty' }}" data-hc-unread-badge="cs" style="margin-left: auto;">{{ $guruNavUnreadText }}</span>
+                    @if ($isGuruHelpCenterActive)
+                        <span class="guru-drawer-active-pill">Aktif</span>
+                    @endif
+                </a>
+            @endif
         </div>
     </div>
 </div>

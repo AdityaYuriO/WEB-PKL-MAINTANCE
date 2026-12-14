@@ -260,6 +260,20 @@
         </svg>
         @break
 
+    @case('help-center')
+        {{-- 3D Support Headset / Help Center CS --}}
+        <svg viewBox="0 0 48 48" width="{{ $px }}" height="{{ $px }}" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M10 26v-2a14 14 0 1 1 28 0v2" stroke="#1e40af" stroke-width="4.2" stroke-linecap="round"/>
+            <path d="M10 24v-1.5a14 14 0 1 1 28 0V24" stroke="#2563eb" stroke-width="4.2" stroke-linecap="round"/>
+            <rect x="7" y="23" width="8" height="13" rx="4" fill="#1e40af"/>
+            <rect x="7" y="21" width="8" height="13" rx="4" fill="#3b82f6"/>
+            <rect x="33" y="23" width="8" height="13" rx="4" fill="#1e40af"/>
+            <rect x="33" y="21" width="8" height="13" rx="4" fill="#3b82f6"/>
+            <path d="M35 34v2.5a5.5 5.5 0 0 1-5.5 5.5H24" stroke="#1d4ed8" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="23.5" cy="42" r="2.6" fill="#2563eb"/>
+        </svg>
+        @break
+
     @default
         <svg viewBox="0 0 48 48" width="{{ $px }}" height="{{ $px }}" fill="none" xmlns="http://www.w3.org/2000/svg">
             <rect x="8" y="10" width="32" height="32" rx="8" fill="#1e40af"/>

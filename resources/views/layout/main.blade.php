@@ -67,18 +67,56 @@
     <!-- SweetAlert2 Global Design Override -->
     <link rel="stylesheet" href="{{ asset('css/swal-custom.css') }}?v={{ filemtime(public_path('css/swal-custom.css')) }}">
 
+    @php
+        $navbarHelpNotifUser = Auth::user();
+        $isStudentHelpCenter = $navbarHelpNotifUser
+            && $navbarHelpNotifUser->role === 'siswa'
+            && (Request::routeIs('help-center.*') || Request::is('help-center*'));
+        $navbarHelpUnreadSummary = [
+            'role' => $navbarHelpNotifUser?->role ?? '',
+            'is_cs_agent' => false,
+            'is_hubin' => $navbarHelpNotifUser?->role === 'hubin',
+            'unread_messages_count' => 0,
+            'own_cs_unread_count' => 0,
+            'hubin_monitoring_unread_count' => 0,
+            'badge_text' => null,
+        ];
+        $shouldEnableHelpNotifClient = false;
+        $navbarHelpNotifService = null;
+
+        if ($navbarHelpNotifUser) {
+            try {
+                $navbarHelpNotifService = app(\App\Services\HelpCenter\HelpWebNotificationService::class);
+                $navbarHelpUnreadSummary = $navbarHelpNotifService->buildUnreadSummaryForUser($navbarHelpNotifUser);
+                $shouldEnableHelpNotifClient = $navbarHelpNotifUser->role === 'siswa'
+                    || $navbarHelpNotifUser->role === 'hubin'
+                    || !empty($navbarHelpUnreadSummary['is_cs_agent']);
+            } catch (\Throwable $e) {
+                $navbarHelpNotifService = null;
+                $shouldEnableHelpNotifClient = false;
+            }
+        }
+    @endphp
+
+    @if ($shouldEnableHelpNotifClient && ! $isStudentHelpCenter)
+        <link rel="stylesheet" href="{{ asset('css/help-center-notifications.css') }}?v={{ filemtime(public_path('css/help-center-notifications.css')) }}">
+    @endif
+
     @if (auth()->check() && auth()->user()->role === 'siswa')
-        <!-- Sidebar Siswa (Desktop Only >= 1200px) -->
-        <link rel="stylesheet" href="{{ asset('css/sidebar-siswa.css') }}">
-        <script>
-            (function () {
-                try {
-                    if (window.innerWidth >= 1200 && localStorage.getItem('webpkl_siswa_sidebar_collapsed') === '1') {
-                        document.documentElement.classList.add('siswa-sidebar-collapsed');
-                    }
-                } catch (e) {}
-            })();
-        </script>
+        @unless ($isStudentHelpCenter)
+            <!-- Sidebar Siswa (Desktop Only >= 1200px) -->
+            <link rel="stylesheet" href="{{ asset('css/sidebar-siswa.css') }}">
+            <link rel="stylesheet" href="{{ asset('css/help-center-fab.css') }}?v={{ filemtime(public_path('css/help-center-fab.css')) }}">
+            <script>
+                (function () {
+                    try {
+                        if (window.innerWidth >= 1200 && localStorage.getItem('webpkl_siswa_sidebar_collapsed') === '1') {
+                            document.documentElement.classList.add('siswa-sidebar-collapsed');
+                        }
+                    } catch (e) {}
+                })();
+            </script>
+        @endunless
     @elseif (auth()->check() && auth()->user()->role === 'guru')
         <!-- Sidebar Guru (Desktop Only >= 1200px) -->
         <link rel="stylesheet" href="{{ asset('css/sidebar-guru.css') }}">
@@ -344,7 +382,7 @@
     </style>
 </head>
 
-<body class="{{ auth()->check() ? 'role-' . auth()->user()->role : '' }}">
+<body class="{{ auth()->check() ? 'role-' . auth()->user()->role : '' }}{{ !empty($isStudentHelpCenter) ? ' hc-student-fullscreen' : '' }}">
 
 @if (auth()->check() && auth()->user()->role == 'siswa')
 <div id="pkl-page-loader" aria-hidden="true" aria-label="Memuat halaman">
@@ -593,7 +631,9 @@ html.dark-style #pkl-page-loader,
         <div class="layout-container">
             <!-- Menu -->
             @if (auth()->check() && auth()->user()->role === 'siswa')
-                @include('layout.sidebar-siswa')
+                @unless (!empty($isStudentHelpCenter))
+                    @include('layout.sidebar-siswa')
+                @endunless
             @elseif (auth()->check() && auth()->user()->role === 'guru')
                 @include('layout.sidebar-guru')
             @else
@@ -633,7 +673,7 @@ html.dark-style #pkl-page-loader,
 
                 <ul class="menu-inner py-1">
                     <!-- Dashboard -->
-                    <li class="menu-item {{ Request::routeIs('siswa.dashboard') || (auth()->check() && auth()->user()->role == 'siswa' && Request::is('dashboard/siswa*')) ? 'active' : '' }}">
+                    <li class="menu-item {{ Request::routeIs('siswa.dashboard') || (auth()->check() && auth()->user()->role == 'siswa' && Request::is('dashboard/siswa*')) || (auth()->check() && auth()->user()->role == 'administrator' && (Request::routeIs('administrator.dashboard') || Request::is('dashboard/administrator*'))) ? 'active' : '' }}">
                         <a href="@if (auth()->user()->role == 'guru') /dashboard/guru
                         @elseif(auth()->user()->role == 'siswa') /dashboard/siswa
                         @elseif(auth()->user()->role == 'hubin') /dashboard/hubin
@@ -644,16 +684,19 @@ html.dark-style #pkl-page-loader,
                         @elseif(auth()->user()->role == 'orangtua') /dashboard/orangtua
                         @elseif(auth()->user()->role == 'persuratan') /dashboard/persuratan
                         @elseif(auth()->user()->role == 'kepsek') /dashboard/kepsek
-                        @elseif(auth()->user()->role == 'pendamping') /dashboard/pendamping @endif"
+                        @elseif(auth()->user()->role == 'pendamping') /dashboard/pendamping
+                        @elseif(auth()->user()->role == 'administrator') {{ route('administrator.dashboard') }} @endif"
                             class="menu-link">
                             <i class="menu-icon tf-icons bx bx-home-circle"></i>
                             <div data-i18n="Analytics">Dashboard</div>
                         </a>
                     </li>
 
-                    <li class="menu-header small text-uppercase">
-                        <span class="menu-header-text">Data</span>
-                    </li>
+                    @if (!auth()->check() || auth()->user()->role !== 'administrator')
+                        <li class="menu-header small text-uppercase">
+                            <span class="menu-header-text">Data</span>
+                        </li>
+                    @endif
 
                     <!-- Layouts -->
                     @if (in_array(auth()->user()->role, ['hubin', 'psekolah']))
@@ -1030,6 +1073,18 @@ Request::routeIs('nilai-akhir.*')
                             </a>
                         </li>
 
+                        @php
+                            $hubinSidebarBadgeText = $navbarHelpUnreadSummary['badge_text'] ?? null;
+                            $hubinSidebarUnread = (int) ($navbarHelpUnreadSummary['unread_messages_count'] ?? 0);
+                        @endphp
+                        <li class="menu-item {{ Request::routeIs('hubin.help-center.*') ? 'active' : '' }}">
+                            <a href="{{ route('hubin.help-center.index') }}" class="menu-link">
+                                <i class="menu-icon tf-icons bx bx-support"></i>
+                                <div data-i18n="Basic">Help Center CS</div>
+                                <span class="hc-menu-unread-badge{{ $hubinSidebarUnread > 0 ? '' : ' is-empty' }}" data-hc-unread-badge="hubin">{{ $hubinSidebarBadgeText ?? '' }}</span>
+                            </a>
+                        </li>
+
                         <li class="menu-item {{ Request::routeIs('hubin.iduka.daftar') ? 'active' : '' }}">
                             <a href="{{ route('hubin.iduka.daftar') }}" class="menu-link">
                                 <i class="menu-icon tf-icons bx bx-building"></i>
@@ -1151,11 +1206,31 @@ Request::routeIs('nilai-akhir.*')
                             </a>
                         </li>
                     @endif
+
+                    @if (auth()->check() && !in_array(auth()->user()->role, ['hubin', 'guru', 'siswa'], true) && \App\Models\HelpCsAgent::resolveActiveWebAgent(auth()->user()) !== null)
+                        @if (auth()->user()->role === 'administrator')
+                            <li class="menu-header small text-uppercase">
+                                <span class="menu-header-text">Layanan</span>
+                            </li>
+                        @endif
+                        @php
+                            $csSidebarBadgeText = $navbarHelpUnreadSummary['badge_text'] ?? null;
+                            $csSidebarUnread = (int) ($navbarHelpUnreadSummary['unread_messages_count'] ?? 0);
+                        @endphp
+                        <li class="menu-item {{ Request::routeIs('cs.help-center.*') ? 'active' : '' }}">
+                            <a href="{{ route('cs.help-center.panel') }}" class="menu-link">
+                                <i class="menu-icon tf-icons bx bx-support"></i>
+                                <div data-i18n="Basic">Help Center – Panel CS</div>
+                                <span class="hc-menu-unread-badge{{ $csSidebarUnread > 0 ? '' : ' is-empty' }}" data-hc-unread-badge="cs">{{ $csSidebarBadgeText ?? '' }}</span>
+                            </a>
+                        </li>
+                    @endif
                 </ul>
                 </aside>
             @endif
 
             <div class="layout-page">
+                @unless (!empty($isStudentHelpCenter))
                 <!-- Navbar -->
                 <nav class="layout-navbar container-xxl navbar navbar-expand-xl navbar-detached align-items-center bg-navbar-theme"
                     id="layout-navbar">
@@ -1275,6 +1350,7 @@ Request::routeIs('nilai-akhir.*')
                             <!-- Notification Bell Dropdown -->
                             <li class="nav-item navbar-dropdown dropdown-notifications navbar-notif-dropdown dropdown">
                                 <button type="button"
+                                    id="navbar-notif-btn"
                                     class="nav-link navbar-notif-btn dropdown-toggle hide-arrow"
                                     data-bs-toggle="dropdown"
                                     data-bs-display="static"
@@ -1287,9 +1363,7 @@ Request::routeIs('nilai-akhir.*')
                                         <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
                                         <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
                                     </svg>
-                                    @if ($unreadNotifCount > 0)
-                                        <span class="navbar-notif-badge">{{ $unreadNotifBadge }}</span>
-                                    @endif
+                                    <span id="navbar-notif-badge" class="navbar-notif-badge{{ $unreadNotifCount > 0 ? '' : ' d-none' }}">{{ $unreadNotifCount > 0 ? $unreadNotifBadge : '' }}</span>
                                 </button>
 
                                 <div class="dropdown-menu dropdown-menu-end navbar-notif-menu">
@@ -1304,27 +1378,41 @@ Request::routeIs('nilai-akhir.*')
                                             <span>Notifikasi</span>
                                         </h6>
 
-                                        @if ($unreadNotifCount > 0)
-                                            <span class="navbar-notif-count-pill">{{ $unreadNotifBadge }} belum dibaca</span>
-                                        @elseif ($navbarNotifications->isNotEmpty())
-                                            <span class="navbar-notif-count-pill is-read">Semua dibaca</span>
-                                        @endif
+                                        <div class="d-flex align-items-center gap-2">
+                                            <button type="button"
+                                                id="navbar-notif-markall-btn"
+                                                class="hc-navbar-markall-btn{{ $unreadNotifCount > 0 ? '' : ' is-hidden' }}">
+                                                Tandai dibaca
+                                            </button>
+                                            <span id="navbar-notif-pill" class="navbar-notif-count-pill{{ $unreadNotifCount > 0 ? '' : ($navbarNotifications->isNotEmpty() ? ' is-read' : ' d-none') }}">
+                                                @if ($unreadNotifCount > 0)
+                                                    {{ $unreadNotifBadge }} belum dibaca
+                                                @elseif ($navbarNotifications->isNotEmpty())
+                                                    Semua dibaca
+                                                @endif
+                                            </span>
+                                        </div>
                                     </div>
 
-                                    <div class="navbar-notif-list">
+                                    <div id="navbar-notif-list" class="navbar-notif-list">
                                         @forelse ($navbarNotifications as $notif)
                                             @php
                                                 $notifData = is_array($notif->data) ? $notif->data : [];
                                                 $notifTitle = $notifData['title'] ?? $notifData['judul'] ?? null;
                                                 $notifMessage = $notifData['pesan'] ?? $notifData['message'] ?? $notifData['body'] ?? $notifData['keterangan'] ?? 'Notifikasi baru';
-                                                $notifUrl = $notifData['url'] ?? $notifData['link'] ?? $notifData['action_url'] ?? null;
+                                                $isHelpCenterNotif = ($notifData['category'] ?? null) === 'help_center'
+                                                    || $notif->type === \App\Notifications\HelpCenterNotification::class;
+                                                $rawNotifUrl = $notifData['url'] ?? $notifData['link'] ?? $notifData['action_url'] ?? null;
+                                                $notifUrl = $isHelpCenterNotif
+                                                    ? route('help-center.notifications.open', ['id' => $notif->id], false)
+                                                    : $rawNotifUrl;
                                                 $isUnread = is_null($notif->read_at);
                                             @endphp
 
                                             @if (!empty($notifUrl))
-                                                <a href="{{ $notifUrl }}" class="navbar-notif-item {{ $isUnread ? 'is-unread' : '' }}">
+                                                <a href="{{ $notifUrl }}" class="navbar-notif-item {{ $isUnread ? 'is-unread' : '' }}" data-notif-id="{{ $notif->id }}">
                                             @else
-                                                <div class="navbar-notif-item {{ $isUnread ? 'is-unread' : '' }}">
+                                                <div class="navbar-notif-item {{ $isUnread ? 'is-unread' : '' }}" data-notif-id="{{ $notif->id }}">
                                             @endif
                                                 <div class="navbar-notif-icon" aria-hidden="true">
                                                     @if ($isUnread)
@@ -1434,6 +1522,14 @@ Request::routeIs('nilai-akhir.*')
                                                 <span>Profile Saya</span>
                                             </a>
                                         </li>
+                                    @elseif (auth()->check() && auth()->user()->role === 'siswa')
+                                        <li>
+                                            <a class="dropdown-item" href="{{ route('help-center.index') }}"
+                                                @if (Request::routeIs('help-center.*')) style="background-color:#eff6ff;color:#2563eb;font-weight:600;" @endif>
+                                                <i class="bx bx-help-circle me-2" style="width:16px;color:#64748b;"></i>
+                                                <span>Help Center</span>
+                                            </a>
+                                        </li>
                                     @endif
 
                                     <li>
@@ -1447,6 +1543,7 @@ Request::routeIs('nilai-akhir.*')
                         </ul>
                     </div>
                 </nav>
+                @endunless
 
                 @yield('content')
             </div>
@@ -1516,7 +1613,10 @@ Request::routeIs('nilai-akhir.*')
     </script>
 
     @if (auth()->check() && auth()->user()->role == 'siswa')
-        @include('layout.bottom-nav-siswa')
+        @unless (!empty($isStudentHelpCenter))
+            @include('layout.bottom-nav-siswa')
+            @include('layout.help-center-fab')
+        @endunless
     @elseif (auth()->check() && auth()->user()->role == 'guru')
         @include('layout.bottom-nav-guru')
     @endif
@@ -1530,6 +1630,36 @@ Request::routeIs('nilai-akhir.*')
             });
         }
     </script>
+
+    @if (!empty($shouldEnableHelpNotifClient) && empty($isStudentHelpCenter))
+        @php
+            $hcNotifShowToast = false;
+            if ($navbarHelpNotifUser && $navbarHelpNotifUser->role === 'siswa') {
+                $hcNotifShowToast = Request::routeIs('siswa.dashboard') || Request::is('dashboard/siswa*');
+            } elseif ($navbarHelpNotifUser) {
+                $hcNotifShowToast = Request::routeIs('*.dashboard')
+                    || Request::is('dashboard/*')
+                    || Request::routeIs('cs.help-center.*')
+                    || Request::routeIs('hubin.help-center.*');
+            }
+            $hcNotifInitialPayload = ($navbarHelpNotifService && $navbarHelpNotifUser)
+                ? $navbarHelpNotifService->buildPollPayloadForUser($navbarHelpNotifUser)
+                : null;
+            $hcNotifBootstrap = [
+                'user_id' => (int) ($navbarHelpNotifUser?->id ?? 0),
+                'role' => (string) ($navbarHelpNotifUser?->role ?? ''),
+                'is_cs_agent' => (bool) ($navbarHelpUnreadSummary['is_cs_agent'] ?? false),
+                'show_toast' => $hcNotifShowToast,
+                'poll_url' => route('help-center.notifications.poll', [], false),
+                'read_all_url' => route('help-center.notifications.read-all', [], false),
+                'mark_read_url_template' => route('help-center.notifications.read', ['id' => '__NOTIF_ID__'], false),
+                'initial_payload' => $hcNotifInitialPayload,
+            ];
+        @endphp
+        <div id="hc-notif-toast-region" class="hc-notif-toast-region" aria-live="polite" aria-atomic="true"></div>
+        <script type="application/json" id="hc-notif-bootstrap">@json($hcNotifBootstrap)</script>
+        <script src="{{ asset('js/help-center-notifications.js') }}?v={{ filemtime(public_path('js/help-center-notifications.js')) }}"></script>
+    @endif
 
     @stack('scripts')
 </body>

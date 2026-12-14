@@ -1527,4 +1527,199 @@
         });
     @endif
 </script>
+
+@if (auth()->check() && auth()->user()->role === 'siswa')
+    <div id="hc-fab-intro"
+         class="hc-fab-intro hc-fab-intro-hidden"
+         role="dialog"
+         aria-modal="false"
+         aria-labelledby="hc-fab-intro-title"
+         aria-describedby="hc-fab-intro-desc"
+         aria-hidden="true"
+         data-storage-key="webpkl_hc_intro_seen_{{ (int) auth()->id() }}">
+        <div class="hc-fab-intro-top">
+            <span class="hc-fab-intro-badge">Pusat Bantuan</span>
+            <button type="button"
+                    id="hc-fab-intro-close"
+                    class="hc-fab-intro-close"
+                    aria-label="Tutup pengenalan Pusat Bantuan">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M18 6 6 18"></path>
+                    <path d="m6 6 12 12"></path>
+                </svg>
+            </button>
+        </div>
+
+        <h2 id="hc-fab-intro-title" class="hc-fab-intro-title">Butuh Bantuan?</h2>
+        <p id="hc-fab-intro-desc" class="hc-fab-intro-desc">
+            Sekarang kamu bisa mencari jawaban melalui FAQ atau langsung menghubungi Customer Service jika mengalami kendala saat menggunakan WebPKL.
+        </p>
+
+        <div class="hc-fab-intro-footer">
+            <span class="hc-fab-intro-pointer-hint">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M7 7h6a4 4 0 0 1 4 4v8"></path>
+                    <path d="m13 15 4 4 4-4"></path>
+                </svg>
+                <span>Ketuk ikon di pojok bawah</span>
+            </span>
+            <button type="button" id="hc-fab-intro-dismiss" class="hc-fab-intro-cta">Mengerti</button>
+        </div>
+
+        <span class="hc-fab-intro-caret" aria-hidden="true"></span>
+    </div>
+
+    @push('scripts')
+        <script>
+            (function () {
+                var intro = document.getElementById('hc-fab-intro');
+                var fabRoot = document.getElementById('hc-fab-root');
+                var fabLink = document.getElementById('hc-fab-link');
+
+                if (!intro || !fabRoot || !fabLink) {
+                    return;
+                }
+
+                var storageKey = intro.getAttribute('data-storage-key') || 'webpkl_hc_intro_seen';
+                var dismissBtn = document.getElementById('hc-fab-intro-dismiss');
+                var closeBtn = document.getElementById('hc-fab-intro-close');
+                var caret = intro.querySelector('.hc-fab-intro-caret');
+
+                var readSeen = function () {
+                    try {
+                        return window.localStorage.getItem(storageKey) === '1';
+                    } catch (e) {
+                        return false;
+                    }
+                };
+
+                var markSeen = function () {
+                    try {
+                        window.localStorage.setItem(storageKey, '1');
+                    } catch (e) {
+                        // Abaikan jika browser membatasi akses penyimpanan lokal
+                    }
+                };
+
+                if (readSeen()) {
+                    return;
+                }
+
+                var isDismissed = false;
+                var rootObserver = null;
+                var bodyObserver = null;
+
+                var syncIntroPosition = function () {
+                    if (isDismissed || intro.classList.contains('hc-fab-intro-hidden')) {
+                        return;
+                    }
+
+                    var rect = fabLink.getBoundingClientRect();
+                    if (rect.width <= 0 || rect.height <= 0) {
+                        return;
+                    }
+
+                    var bottomOffset = Math.max(20, Math.round(window.innerHeight - rect.top + 14));
+                    var fabCenterFromRight = Math.max(24, Math.round(window.innerWidth - (rect.left + rect.width / 2)));
+                    var rightOffset = Math.max(12, Math.round(window.innerWidth - rect.right));
+
+                    if (window.innerWidth <= 575.98) {
+                        rightOffset = 12;
+                    }
+
+                    intro.style.bottom = bottomOffset + 'px';
+                    intro.style.right = rightOffset + 'px';
+
+                    if (caret) {
+                        var caretRight = Math.max(18, fabCenterFromRight - rightOffset - 6);
+                        caret.style.right = caretRight + 'px';
+                    }
+                };
+
+                var dismissIntro = function () {
+                    if (isDismissed) {
+                        return;
+                    }
+                    isDismissed = true;
+                    markSeen();
+                    intro.classList.add('hc-fab-intro-hidden');
+                    intro.setAttribute('aria-hidden', 'true');
+                    fabLink.classList.remove('hc-fab-is-spotlight');
+
+                    if (rootObserver) {
+                        rootObserver.disconnect();
+                        rootObserver = null;
+                    }
+                    if (bodyObserver) {
+                        bodyObserver.disconnect();
+                        bodyObserver = null;
+                    }
+                    window.removeEventListener('resize', syncIntroPosition);
+                    document.removeEventListener('keydown', onKeyDown);
+                };
+
+                var onKeyDown = function (event) {
+                    if (event.key === 'Escape' && !intro.classList.contains('hc-fab-intro-hidden')) {
+                        dismissIntro();
+                    }
+                };
+
+                var showIntro = function () {
+                    if (isDismissed || readSeen()) {
+                        return;
+                    }
+                    if (document.body.classList.contains('modal-open') || document.body.classList.contains('swal2-shown')) {
+                        return;
+                    }
+
+                    intro.classList.remove('hc-fab-intro-hidden');
+                    intro.setAttribute('aria-hidden', 'false');
+                    fabLink.classList.add('hc-fab-is-spotlight');
+                    syncIntroPosition();
+
+                    if (bodyObserver) {
+                        bodyObserver.disconnect();
+                        bodyObserver = null;
+                    }
+                };
+
+                if (dismissBtn) {
+                    dismissBtn.addEventListener('click', dismissIntro);
+                }
+                if (closeBtn) {
+                    closeBtn.addEventListener('click', dismissIntro);
+                }
+                fabLink.addEventListener('click', function () {
+                    markSeen();
+                });
+
+                window.addEventListener('resize', syncIntroPosition, { passive: true });
+                document.addEventListener('keydown', onKeyDown);
+
+                if (typeof MutationObserver === 'function') {
+                    rootObserver = new MutationObserver(function () {
+                        syncIntroPosition();
+                        window.setTimeout(syncIntroPosition, 240);
+                    });
+                    rootObserver.observe(fabRoot, { attributes: true, attributeFilter: ['class'] });
+
+                    bodyObserver = new MutationObserver(function () {
+                        if (!document.body.classList.contains('modal-open') && !document.body.classList.contains('swal2-shown')) {
+                            window.setTimeout(showIntro, 250);
+                        }
+                    });
+                    bodyObserver.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+                }
+
+                if (document.readyState === 'complete') {
+                    window.setTimeout(showIntro, 320);
+                } else {
+                    window.addEventListener('load', function () {
+                        window.setTimeout(showIntro, 320);
+                    });
+                }
+            })();
+        </script>
+    @endpush
+@endif
 @endsection

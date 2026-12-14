@@ -8,6 +8,8 @@
     $isSiswaActive     = Request::routeIs('pembimbing.dashboard');
     $isMonitoringActive = Request::routeIs('monitoring.*');
     $isRekapActive     = Request::routeIs('rekap.absensi.*');
+    $isGuruHelpCenterAgent = auth()->check() && \App\Models\HelpCsAgent::resolveActiveWebAgent(auth()->user()) !== null;
+    $isGuruHelpCenterActive = Request::routeIs('cs.help-center.*');
 @endphp
 
 <aside id="layout-menu" class="layout-menu menu-vertical menu guru-sidebar" aria-label="Navigasi Guru">
@@ -169,6 +171,25 @@
                 <span class="guru-nav-label">Rekap Absensi</span>
             </a>
         </li>
+
+        @if ($isGuruHelpCenterAgent)
+            @php
+                $guruHcUnreadCount = (int) ($navbarHelpUnreadSummary['unread_messages_count'] ?? 0);
+                $guruHcUnreadText = $guruHcUnreadCount > 9 ? '9+' : ($guruHcUnreadCount > 0 ? (string) $guruHcUnreadCount : '');
+            @endphp
+            <li class="menu-item {{ $isGuruHelpCenterActive ? 'active' : '' }}">
+                <a href="{{ route('cs.help-center.panel') }}"
+                   class="guru-nav-link"
+                   data-tooltip="Help Center - Panel CS"
+                   aria-label="Help Center - Panel CS">
+                    <span class="guru-nav-icon" aria-hidden="true">
+                        <x-guru-icon-3d name="help-center" size="20" />
+                    </span>
+                    <span class="guru-nav-label">Help Center CS</span>
+                    <span class="hc-menu-unread-badge{{ $guruHcUnreadCount > 0 ? '' : ' is-empty' }}" data-hc-unread-badge="cs">{{ $guruHcUnreadText }}</span>
+                </a>
+            </li>
+        @endif
     </ul>
 </aside>
 

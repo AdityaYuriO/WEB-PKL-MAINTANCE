@@ -451,8 +451,9 @@
         'iduka'      => 'Mitra IDUKA',
         'industri'   => 'Mitra Industri',
         'persuratan' => 'Persuratan',
-        'kepsek'     => 'Kepala Sekolah',
-        'admin'      => 'Administrator',
+        'kepsek'        => 'Kepala Sekolah',
+        'administrator' => 'Administrator',
+        'admin'         => 'Administrator',
     ];
     $roleLabel = $roleLabels[$user->role] ?? ucfirst($user->role);
     $idFieldLabel = $user->role === 'siswa'

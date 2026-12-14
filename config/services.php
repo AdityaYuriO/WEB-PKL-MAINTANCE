@@ -37,4 +37,13 @@ return [
         'api_secret' => env('RATEHUB_API_SECRET') ?: env('RATEHUB_WEBPKL_API_SECRET'),
     ],
 
+    'telegram' => [
+        'bot_token' => env('TELEGRAM_BOT_TOKEN'),
+        'bot_username' => env('TELEGRAM_BOT_USERNAME'),
+        'webhook_secret' => env('TELEGRAM_WEBHOOK_SECRET'),
+        'api_base_url' => 'https://api.telegram.org',
+        'timeout' => 10,
+        'connect_timeout' => 5,
+    ],
+
 ];

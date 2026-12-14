@@ -121,6 +121,35 @@
                 <span class="siswa-nav-label">Jurnal</span>
             </a>
         </li>
+
+        {{-- Kategori: Dukungan --}}
+        <li class="siswa-nav-group is-spaced" aria-hidden="true">
+            <span class="siswa-nav-group-text">Dukungan</span>
+        </li>
+
+        @php
+            $siswaHcUnreadCount = (int) ($navbarHelpUnreadSummary['unread_messages_count'] ?? 0);
+            $siswaHcUnreadText = $siswaHcUnreadCount > 9 ? '9+' : ($siswaHcUnreadCount > 0 ? (string) $siswaHcUnreadCount : '');
+        @endphp
+
+        <li class="menu-item {{ Request::routeIs('help-center.*') ? 'active' : '' }}">
+            <a href="{{ route('help-center.index') }}"
+               class="siswa-nav-link"
+               data-tooltip="Help Center"
+               aria-label="Help Center">
+                <span class="siswa-nav-icon" aria-hidden="true">
+                    {{-- Lucide help-circle --}}
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
+                         fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"/>
+                        <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
+                        <path d="M12 17h.01"/>
+                    </svg>
+                </span>
+                <span class="siswa-nav-label">Help Center</span>
+                <span class="hc-menu-unread-badge{{ $siswaHcUnreadCount > 0 ? '' : ' is-empty' }}" data-hc-unread-badge="student">{{ $siswaHcUnreadText }}</span>
+            </a>
+        </li>
     </ul>
 </aside>
 

@@ -15,8 +15,12 @@ class HakAkses
      */
     public function handle(Request $request, Closure $next, ...$roles): Response
     {
-        if (auth()->check() && $request->is('login')) {
-            return redirect()->route('dashboard.' . auth()->user()->role);
+        if (! auth()->check()) {
+            return redirect()->route('login');
+        }
+
+        if ($request->is('login')) {
+            return redirect()->route(auth()->user()->role . '.dashboard');
         }
 
         if (in_array(auth()->user()->role, $roles)) {
@@ -47,6 +51,8 @@ class HakAkses
                 return redirect('/dashboard/kepsek');
             case 'pendamping':
                 return redirect('/dashboard/pendamping');
+            case 'administrator':
+                return redirect('/dashboard/administrator');
             default:
                 return redirect('/');
         }

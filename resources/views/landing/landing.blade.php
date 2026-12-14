@@ -206,7 +206,7 @@
 
     <main>
         <!-- Hero Section -->
-        <section id="hero" class="bg-white border-b border-slate-200 pt-10 pb-14 sm:pt-14 sm:pb-16 lg:py-20 px-4 sm:px-6">
+        <section id="hero" class="bg-white border-b border-slate-200 pt-10 pb-12 sm:pt-14 sm:pb-14 lg:py-16 px-4 sm:px-6">
             <div class="max-w-7xl mx-auto grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
                 <!-- Left Copy -->
                 <div class="lg:col-span-6">
@@ -224,22 +224,12 @@
                         </span>
                     </h1>
 
-                    <p class="text-base text-slate-600 leading-relaxed max-w-xl mb-7">
+                    <p class="text-base text-slate-600 leading-relaxed max-w-xl">
                         Platform manajemen Praktik Kerja Lapangan (PKL) yang dirancang khusus untuk SMK Negeri 1 Kawali. Mempermudah siswa, guru, dan industri dalam satu genggaman.
                     </p>
 
-                    <div class="flex flex-col sm:flex-row sm:items-center gap-3">
-                        <a href="/login" class="inline-flex items-center justify-center gap-2 bg-primary-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-lg text-sm font-semibold transition-colors">
-                            <span>Mulai Sekarang</span>
-                            <i class="fas fa-arrow-right text-xs" aria-hidden="true"></i>
-                        </a>
-                        <a href="#fitur" class="inline-flex items-center justify-center gap-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 px-5 py-2.5 rounded-lg text-sm font-medium transition-colors">
-                            <span>Fitur</span>
-                        </a>
-                    </div>
-
                     <!-- Stats Row -->
-                    <div id="heroStatsRow" class="grid grid-cols-3 gap-4 sm:gap-6 mt-10 pt-6 border-t border-slate-200">
+                    <div id="heroStatsRow" class="grid grid-cols-3 gap-3 sm:gap-6 mt-7 sm:mt-8 pt-6 border-t border-slate-200">
                         <div>
                             <div class="text-xl sm:text-2xl font-bold text-slate-900 tabular-nums" data-count-up data-count-target="{{ (int) ($totalSiswaAktif ?? 0) }}">{{ number_format($totalSiswaAktif ?? 0, 0, ',', '.') }}</div>
                             <div class="text-xs sm:text-sm text-slate-500 mt-0.5">Siswa Aktif</div>
