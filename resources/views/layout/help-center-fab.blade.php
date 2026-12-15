@@ -1,26 +1,36 @@
 @php
-    $hcFabUnreadCount = (int) ($navbarHelpUnreadSummary['unread_messages_count'] ?? 0);
-    if ($hcFabUnreadCount === 0 && !isset($navbarHelpUnreadSummary) && auth()->check() && auth()->user()->role === 'siswa') {
-        try {
-            $hcFabUnreadCount = app(\App\Services\HelpCenter\HelpWebNotificationService::class)
-                ->getUnreadIncomingCountForStudent(auth()->user());
-        } catch (\Throwable $e) {
-            $hcFabUnreadCount = 0;
+    $hcFabIsPublic = !empty($hcFabIsPublic);
+    $hcFabShowBadge = $hcFabShowBadge ?? ! $hcFabIsPublic;
+    $hcFabHref = $hcFabHref ?? route('help-center.index');
+    $hcFabAriaLabel = $hcFabAriaLabel ?? ($hcFabIsPublic ? 'Buka Pusat Bantuan WebPKL' : 'Buka Help Center Siswa');
+
+    $hcFabUnreadCount = 0;
+    if ($hcFabShowBadge) {
+        $hcFabUnreadCount = (int) ($navbarHelpUnreadSummary['unread_messages_count'] ?? 0);
+        if ($hcFabUnreadCount === 0 && !isset($navbarHelpUnreadSummary) && auth()->check() && auth()->user()->role === 'siswa') {
+            try {
+                $hcFabUnreadCount = app(\App\Services\HelpCenter\HelpWebNotificationService::class)
+                    ->getUnreadIncomingCountForStudent(auth()->user());
+            } catch (\Throwable $e) {
+                $hcFabUnreadCount = 0;
+            }
         }
     }
     $hcFabBadgeText = $hcFabUnreadCount > 9 ? '9+' : ($hcFabUnreadCount > 0 ? (string) $hcFabUnreadCount : '');
 @endphp
-<div id="hc-fab-root" class="hc-fab-root" data-hc-fab-root>
-    <a href="{{ route('help-center.index') }}"
+<div id="hc-fab-root" class="hc-fab-root{{ $hcFabIsPublic ? ' hc-fab-public' : '' }}" data-hc-fab-root>
+    <a href="{{ $hcFabHref }}"
        id="hc-fab-link"
        class="hc-fab-link"
-       aria-label="Buka Help Center Siswa"
+       aria-label="{{ $hcFabAriaLabel }}"
        title="Pusat Bantuan">
-        <span id="hc-fab-unread-badge"
-              class="hc-fab-unread-badge{{ $hcFabUnreadCount > 0 ? '' : ' hc-fab-badge-hidden' }}"
-              data-hc-unread-badge="student"
-              aria-hidden="true">{{ $hcFabBadgeText }}</span>
-        <span class="visually-hidden" data-hc-unread-sr="student">{{ $hcFabUnreadCount > 0 ? " ({$hcFabBadgeText} pesan baru belum dibaca)" : '' }}</span>
+        @if ($hcFabShowBadge)
+            <span id="hc-fab-unread-badge"
+                  class="hc-fab-unread-badge{{ $hcFabUnreadCount > 0 ? '' : ' hc-fab-badge-hidden' }}"
+                  data-hc-unread-badge="student"
+                  aria-hidden="true">{{ $hcFabBadgeText }}</span>
+            <span class="visually-hidden" data-hc-unread-sr="student">{{ $hcFabUnreadCount > 0 ? " ({$hcFabBadgeText} pesan baru belum dibaca)" : '' }}</span>
+        @endif
         <span class="hc-fab-icon" aria-hidden="true">
             {{-- Ilustrasi 3D Customer Support / Help Center berlapis --}}
             <svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" fill="none">

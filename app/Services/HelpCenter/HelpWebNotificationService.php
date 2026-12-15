@@ -507,20 +507,22 @@ class HelpWebNotificationService
             return 0;
         }
 
-        $markedCount = 0;
-        if ($this->hasHelpTables()) {
-            $now = now();
-            $markedCount = HelpMessage::query()
-                ->where('ticket_id', $ticket->id)
-                ->where('sender_type', 'cs')
-                ->whereNull('read_at')
-                ->when($upToMessageId !== null, fn ($q) => $q->where('id', '<=', $upToMessageId))
-                ->update(['read_at' => $now]);
-        }
-
+        $markedCount = $this->markCsMessagesReadOnTicket($ticket->id, $upToMessageId);
         $this->markNotificationsReadForUserTicket($student->id, $ticket->id);
 
-        return (int) $markedCount;
+        return $markedCount;
+    }
+
+    /**
+     * Menandai pesan masuk dari CS sebagai sudah dibaca pada tiket anonim (student_id bernilai null).
+     */
+    public function markTicketReadForAnonymous(HelpTicket $ticket, ?int $upToMessageId = null): int
+    {
+        if ($ticket->student_id !== null) {
+            return 0;
+        }
+
+        return $this->markCsMessagesReadOnTicket($ticket->id, $upToMessageId);
     }
 
     /**
@@ -593,6 +595,57 @@ class HelpWebNotificationService
             return [];
         }
 
+        return $this->getUnreadCsMessageCountsByTicketIds($ticketIds);
+    }
+
+    /**
+     * Mengambil jumlah pesan masuk CS yang belum dibaca per tiket anonim.
+     *
+     * @param  array<int, int>  $ticketIds
+     * @return array<int, int>
+     */
+    public function getUnreadCountsPerTicketForAnonymous(array $ticketIds): array
+    {
+        if ($ticketIds === [] || ! $this->hasHelpTables()) {
+            return [];
+        }
+
+        $anonymousIds = HelpTicket::query()
+            ->whereNull('student_id')
+            ->whereIn('id', $ticketIds)
+            ->pluck('id')
+            ->map(fn ($id): int => (int) $id)
+            ->all();
+
+        if ($anonymousIds === []) {
+            return [];
+        }
+
+        return $this->getUnreadCsMessageCountsByTicketIds($anonymousIds);
+    }
+
+    private function markCsMessagesReadOnTicket(int $ticketId, ?int $upToMessageId = null): int
+    {
+        if ($ticketId < 1 || ! $this->hasHelpTables()) {
+            return 0;
+        }
+
+        $now = now();
+
+        return (int) HelpMessage::query()
+            ->where('ticket_id', $ticketId)
+            ->where('sender_type', 'cs')
+            ->whereNull('read_at')
+            ->when($upToMessageId !== null, fn ($q) => $q->where('id', '<=', $upToMessageId))
+            ->update(['read_at' => $now]);
+    }
+
+    /**
+     * @param  array<int, int>  $ticketIds
+     * @return array<int, int>
+     */
+    private function getUnreadCsMessageCountsByTicketIds(array $ticketIds): array
+    {
         return HelpMessage::query()
             ->selectRaw('ticket_id, COUNT(*) as aggregate')
             ->whereIn('ticket_id', $ticketIds)

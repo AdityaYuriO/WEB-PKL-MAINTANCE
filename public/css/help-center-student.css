@@ -25,7 +25,8 @@ body.role-siswa.hc-student-fullscreen .layout-page {
     flex-direction: column;
 }
 
-body.role-siswa.hc-student-fullscreen.hc-stu-chat-lock {
+body.role-siswa.hc-student-fullscreen.hc-stu-chat-lock,
+body.hc-public-fullscreen.hc-stu-chat-lock {
     overflow: hidden;
     height: 100vh;
     height: var(--hcs-vh, 100dvh);

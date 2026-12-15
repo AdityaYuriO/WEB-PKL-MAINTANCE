@@ -16,6 +16,7 @@
 }
 
 .hc-fab-link {
+    box-sizing: border-box;
     pointer-events: auto;
     position: relative;
     width: 52px;
@@ -371,6 +372,15 @@ body.swal2-shown .hc-fab-intro {
         bottom: calc(150px + env(safe-area-inset-bottom, 0px));
     }
 
+    /* Pada Landing Page & Login tidak ada bottom navigation siswa */
+    .hc-fab-root.hc-fab-public {
+        bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .hc-fab-root.hc-fab-public.hc-fab-offset-ratehub {
+        bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+    }
+
     .hc-fab-link {
         width: 48px;
         height: 48px;
@@ -400,6 +410,14 @@ body.swal2-shown .hc-fab-intro {
 
     .hc-fab-root.hc-fab-offset-ratehub {
         bottom: calc(136px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .hc-fab-root.hc-fab-public {
+        bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .hc-fab-root.hc-fab-public.hc-fab-offset-ratehub {
+        bottom: calc(78px + env(safe-area-inset-bottom, 0px));
     }
 
     .hc-fab-intro {

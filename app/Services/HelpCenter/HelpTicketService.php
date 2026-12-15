@@ -66,19 +66,44 @@ class HelpTicketService
             throw new InvalidArgumentException('Hanya akun siswa yang diperbolehkan membuat tiket konsultasi.');
         }
 
+        return $this->createIncomingTicket($student, $student->name, $subject, $category, $messageBody);
+    }
+
+    /**
+     * Membuat tiket konsultasi baru dari pengunjung publik (tanpa login) dengan identitas pengirim "Anonim".
+     *
+     * @return array{ticket: HelpTicket, message: HelpMessage}
+     */
+    public function createAnonymousTicket(string $subject, string $category, string $messageBody): array
+    {
+        return $this->createIncomingTicket(null, 'Anonim', $subject, $category, $messageBody);
+    }
+
+    /**
+     * @return array{ticket: HelpTicket, message: HelpMessage}
+     */
+    private function createIncomingTicket(?User $student, string $senderName, string $subject, string $category, string $messageBody): array
+    {
         $cleanSubject = trim($subject);
         $cleanCategory = trim($category);
         $cleanMessage = trim($messageBody);
 
         for ($attempt = 0; $attempt < self::MAX_NUMBER_ATTEMPTS; $attempt++) {
             try {
-                $created = DB::transaction(function () use ($student, $cleanSubject, $cleanCategory, $cleanMessage): array {
+                $created = DB::transaction(function () use ($student, $senderName, $cleanSubject, $cleanCategory, $cleanMessage): array {
                     $now = now();
                     $ticketNumber = $this->generateUniqueTicketNumber();
                     $assignedCs = $this->assignmentService->selectNextEligibleAgent();
 
                     $ticket = new HelpTicket();
-                    $ticket->fillStudentSnapshot($student);
+                    if ($student !== null) {
+                        $ticket->fillStudentSnapshot($student);
+                    } else {
+                        $ticket->student_id = null;
+                        $ticket->student_name = 'Anonim';
+                        $ticket->student_nip = null;
+                        $ticket->student_email = null;
+                    }
                     $ticket->ticket_number = $ticketNumber;
                     $ticket->assigned_cs_id = $assignedCs?->id;
                     $ticket->subject = $cleanSubject;
@@ -90,9 +115,9 @@ class HelpTicketService
                     $message = HelpMessage::create([
                         'ticket_id' => $ticket->id,
                         'sender_type' => 'student',
-                        'sender_user_id' => $student->id,
+                        'sender_user_id' => $student?->id,
                         'sender_cs_id' => null,
-                        'sender_name' => $student->name,
+                        'sender_name' => $senderName,
                         'source' => 'web',
                         'message' => $cleanMessage,
                         'message_type' => 'text',
@@ -136,12 +161,30 @@ class HelpTicketService
      */
     public function addStudentMessage(User $student, HelpTicket $ticket, string $messageBody): array
     {
+        return $this->addIncomingMessage($student, $student->name, $ticket, $messageBody);
+    }
+
+    /**
+     * Menambahkan pesan lanjutan pada tiket anonim (student_id = null) dengan nama pengirim "Anonim".
+     *
+     * @return array{ticket: HelpTicket, message: HelpMessage}
+     */
+    public function addAnonymousMessage(HelpTicket $ticket, string $messageBody): array
+    {
+        return $this->addIncomingMessage(null, 'Anonim', $ticket, $messageBody);
+    }
+
+    /**
+     * @return array{ticket: HelpTicket, message: HelpMessage}
+     */
+    private function addIncomingMessage(?User $student, string $senderName, HelpTicket $ticket, string $messageBody): array
+    {
         $cleanMessage = trim($messageBody);
         if ($cleanMessage === '') {
-            throw new InvalidArgumentException('Isi pesan siswa tidak boleh kosong.');
+            throw new InvalidArgumentException('Isi pesan tidak boleh kosong.');
         }
 
-        $result = DB::transaction(function () use ($student, $ticket, $cleanMessage): array {
+        $result = DB::transaction(function () use ($student, $senderName, $ticket, $cleanMessage): array {
             $lockedTicket = HelpTicket::query()
                 ->whereKey($ticket->id)
                 ->lockForUpdate()
@@ -151,7 +194,11 @@ class HelpTicketService
                 throw new RuntimeException('Tiket konsultasi tidak ditemukan.', 404);
             }
 
-            if ((int) $lockedTicket->student_id !== (int) $student->id || $student->role !== 'siswa') {
+            if ($student !== null) {
+                if ((int) $lockedTicket->student_id !== (int) $student->id || $student->role !== 'siswa') {
+                    throw new RuntimeException('Anda tidak berhak mengirim pesan ke tiket ini.', 403);
+                }
+            } elseif ($lockedTicket->student_id !== null) {
                 throw new RuntimeException('Anda tidak berhak mengirim pesan ke tiket ini.', 403);
             }
 
@@ -165,9 +212,9 @@ class HelpTicketService
             $message = HelpMessage::create([
                 'ticket_id' => $lockedTicket->id,
                 'sender_type' => 'student',
-                'sender_user_id' => $student->id,
+                'sender_user_id' => $student?->id,
                 'sender_cs_id' => null,
-                'sender_name' => $student->name,
+                'sender_name' => $senderName,
                 'source' => 'web',
                 'message' => $cleanMessage,
                 'message_type' => 'text',
@@ -216,11 +263,12 @@ class HelpTicketService
             ];
         });
 
-        $this->webNotifier->markTicketReadForStudent(
-            $student,
-            $result['ticket'],
-            max(0, $result['message']->id - 1)
-        );
+        $readWatermark = max(0, $result['message']->id - 1);
+        if ($student !== null) {
+            $this->webNotifier->markTicketReadForStudent($student, $result['ticket'], $readWatermark);
+        } else {
+            $this->webNotifier->markTicketReadForAnonymous($result['ticket'], $readWatermark);
+        }
 
         if ($result['ticket']->assigned_cs_id !== null) {
             $this->telegramNotifier->notifyStudentMessage(

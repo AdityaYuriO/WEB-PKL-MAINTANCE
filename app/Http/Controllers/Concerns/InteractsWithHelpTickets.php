@@ -28,6 +28,40 @@ trait InteractsWithHelpTickets
         ]);
     }
 
+    protected function makeTicketCreateValidator(Request $request): ValidationValidator
+    {
+        return Validator::make($request->all(), [
+            'subject' => ['required', 'string', 'min:3', 'max:180'],
+            'category' => ['required', 'string', 'min:2', 'max:80'],
+            'message' => ['required', 'string', 'min:1', 'max:4000'],
+        ], [
+            'subject.required' => 'Subjek konsultasi wajib diisi.',
+            'subject.string' => 'Subjek konsultasi harus berupa teks.',
+            'subject.min' => 'Subjek konsultasi minimal 3 karakter.',
+            'subject.max' => 'Subjek konsultasi maksimal 180 karakter.',
+            'category.required' => 'Kategori konsultasi wajib diisi.',
+            'category.string' => 'Kategori konsultasi harus berupa teks.',
+            'category.min' => 'Kategori konsultasi minimal 2 karakter.',
+            'category.max' => 'Kategori konsultasi maksimal 80 karakter.',
+            'message.required' => 'Pesan konsultasi wajib diisi.',
+            'message.string' => 'Pesan konsultasi harus berupa teks.',
+            'message.min' => 'Pesan konsultasi tidak boleh kosong.',
+            'message.max' => 'Pesan konsultasi maksimal 4000 karakter.',
+        ]);
+    }
+
+    protected function makeTicketMessageValidator(Request $request): ValidationValidator
+    {
+        return Validator::make($request->all(), [
+            'message' => ['required', 'string', 'min:1', 'max:4000'],
+        ], [
+            'message.required' => 'Isi pesan wajib diisi.',
+            'message.string' => 'Isi pesan harus berupa teks.',
+            'message.min' => 'Isi pesan tidak boleh kosong.',
+            'message.max' => 'Isi pesan maksimal 4000 karakter.',
+        ]);
+    }
+
     protected function applyTicketListFilters(
         Builder $query,
         string $status,

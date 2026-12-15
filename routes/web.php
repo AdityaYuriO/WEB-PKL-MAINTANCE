@@ -52,6 +52,7 @@ use App\Http\Controllers\HelpCsTicketController;
 use App\Http\Controllers\HelpFaqController;
 use App\Http\Controllers\HelpHubinAgentController;
 use App\Http\Controllers\HelpNotificationController;
+use App\Http\Controllers\HelpPublicCenterController;
 use App\Http\Controllers\HelpStudentPanelController;
 use App\Http\Controllers\HelpTicketController;
 use App\Http\Middleware\EnsureHelpCsAgent;
@@ -100,6 +101,42 @@ Route::get('/', function () {
 
 Route::get('/login', [HakAksesController::class, 'index'])->name('login');
 Route::post('/login', [HakAksesController::class, 'login']);
+
+// Pusat Bantuan publik (Landing Page & Login, tanpa wajib login; pengirim tercatat Anonim)
+Route::prefix('bantuan')
+    ->name('public.help-center.')
+    ->group(function () {
+        Route::get('/', [HelpPublicCenterController::class, 'index'])
+            ->middleware('throttle:60,1,help_public_page')
+            ->name('index');
+        Route::get('/tiket/{id}', [HelpPublicCenterController::class, 'showTicketPage'])
+            ->middleware('throttle:60,1,help_public_page')
+            ->whereNumber('id')
+            ->name('tickets.detail');
+
+        Route::get('/faqs', [HelpPublicCenterController::class, 'faqsIndex'])
+            ->middleware('throttle:60,1,help_public_faqs')
+            ->name('faqs.index');
+        Route::get('/faqs/{id}', [HelpPublicCenterController::class, 'faqsShow'])
+            ->middleware('throttle:60,1,help_public_faqs')
+            ->whereNumber('id')
+            ->name('faqs.show');
+
+        Route::get('/tickets', [HelpPublicCenterController::class, 'ticketsIndex'])
+            ->middleware('throttle:120,1,help_public_tickets_read')
+            ->name('tickets.index');
+        Route::post('/tickets', [HelpPublicCenterController::class, 'ticketsStore'])
+            ->middleware('throttle:15,1,help_public_tickets_create')
+            ->name('tickets.store');
+        Route::get('/tickets/{id}', [HelpPublicCenterController::class, 'ticketsShow'])
+            ->middleware('throttle:120,1,help_public_tickets_read')
+            ->whereNumber('id')
+            ->name('tickets.show');
+        Route::post('/tickets/{id}/messages', [HelpPublicCenterController::class, 'ticketsStoreMessage'])
+            ->middleware('throttle:30,1,help_public_messages_create')
+            ->whereNumber('id')
+            ->name('tickets.messages.store');
+    });
 
 Route::get('/home', function () {
     return redirect('/logout');

@@ -219,47 +219,173 @@
         }
         .alert-custom ul { margin: 0; padding-left: 16px; }
 
-        /* Buttons */
+        /* Form & Input Group */
+        .form-group {
+            margin-bottom: 18px;
+        }
+        .form-group.last-field {
+            margin-bottom: 24px;
+        }
+        .form-label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text);
+            margin-bottom: 6px;
+        }
+
+        .input-icon-wrap {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+        .input-icon-wrap .icon {
+            position: absolute;
+            left: 14px;
+            color: #94a3b8;
+            font-size: 14px;
+            pointer-events: none;
+            transition: color 0.2s ease;
+        }
+        .input-icon-wrap input {
+            width: 100%;
+            height: 44px;
+            padding: 0 40px 0 40px;
+            border: 1.5px solid var(--border);
+            border-radius: 10px;
+            font-size: 14px;
+            font-family: 'Inter', sans-serif;
+            color: var(--text);
+            background-color: #f8fafc;
+            transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+            outline: none;
+        }
+        .input-icon-wrap input::placeholder {
+            color: #94a3b8;
+            font-weight: 400;
+        }
+        .input-icon-wrap input:hover {
+            border-color: #cbd5e1;
+        }
+        .input-icon-wrap input:focus {
+            border-color: var(--accent);
+            background-color: #ffffff;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+        }
+        /* Ubah warna ikon saat input difokuskan */
+        .input-icon-wrap:focus-within .icon {
+            color: var(--accent);
+        }
+
+        /* Tombol Show/Hide Password */
+        .btn-toggle-pass {
+            position: absolute;
+            right: 12px;
+            background: transparent;
+            border: none;
+            color: #94a3b8;
+            cursor: pointer;
+            padding: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            transition: color 0.2s ease;
+        }
+        .btn-toggle-pass:hover {
+            color: var(--text);
+        }
+
+        /* Buttons & Actions */
+        .action-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 8px;
+        }
+
         .btn-login {
             width: 100%;
-            padding: 13px;
+            height: 46px;
+            padding: 0 20px;
             background-color: var(--accent);
-            border: none;
+            border: 1px solid var(--accent);
             border-radius: 10px;
-            color: #fff;
-            font-size: 15px;
-            font-weight: 700;
+            color: #ffffff;
+            font-size: 14px;
+            font-weight: 600;
+            letter-spacing: 0.2px;
             font-family: 'Inter', sans-serif;
             cursor: pointer;
-            transition: background-color 0.2s, transform 0.15s, box-shadow 0.2s;
-            display: flex; align-items: center; justify-content: center; gap: 8px;
-            box-shadow: 0 4px 12px rgba(59,130,246,0.3);
-            margin-bottom: 12px;
+            transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.1s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
         }
         .btn-login:hover {
             background-color: var(--accent-dark);
-            transform: translateY(-1px);
-            box-shadow: 0 6px 18px rgba(59,130,246,0.35);
+            border-color: var(--accent-dark);
         }
-        .btn-login:active { transform: translateY(0); }
-        .btn-login:disabled { opacity: 0.7; cursor: not-allowed; }
+        .btn-login:active {
+            transform: scale(0.99);
+        }
+        .btn-login:disabled {
+            opacity: 0.65;
+            cursor: not-allowed;
+        }
 
         .btn-back {
             width: 100%;
-            padding: 12px;
-            background: #f1f5f9;
-            border: 1.5px solid var(--border);
+            height: 42px;
+            padding: 0 16px;
+            background-color: transparent;
+            border: 1px solid var(--border);
             border-radius: 10px;
             color: var(--text-muted);
-            font-size: 14px;
-            font-weight: 600;
+            font-size: 13.5px;
+            font-weight: 500;
             font-family: 'Inter', sans-serif;
             cursor: pointer;
-            transition: background-color 0.2s;
-            display: flex; align-items: center; justify-content: center; gap: 8px;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
             text-decoration: none;
         }
-        .btn-back:hover { background: #e2e8f0; color: var(--text); }
+        .btn-back:hover {
+            background-color: #f8fafc;
+            border-color: #cbd5e1;
+            color: var(--text);
+        }
+        .btn-back i {
+            font-size: 12px;
+            transition: transform 0.2s ease;
+        }
+        .btn-back:hover i {
+            transform: translateX(-3px);
+        }
+
+        /* Help Text */
+        .login-help-text {
+            margin-top: 20px;
+            padding-top: 16px;
+            border-top: 1px solid var(--border);
+            text-align: center;
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+        .login-help-text a {
+            color: var(--accent);
+            font-weight: 600;
+            text-decoration: none;
+            transition: color 0.15s ease;
+        }
+        .login-help-text a:hover {
+            color: var(--accent-dark);
+            text-decoration: underline;
+        }
 
         /* Responsive */
         @media (max-width: 768px) {
@@ -268,6 +394,7 @@
             .login-card { border-radius: 16px; }
         }
     </style>
+    <link rel="stylesheet" href="{{ asset('css/help-center-fab.css') }}?v={{ filemtime(public_path('css/help-center-fab.css')) }}">
 </head>
 
 <body>
@@ -317,26 +444,40 @@
             <form id="login-form" action="" method="POST">
                 @csrf
 
-                <div class="input-icon-wrap">
-                    <i class="fas fa-id-card icon"></i>
-                    <input type="text" value="{{ old('nip') }}" name="nip"
-                        placeholder="NIS / NIP / Email" autocomplete="username">
+                <div class="form-group">
+                    <div class="input-icon-wrap">
+                        <i class="fas fa-id-card icon"></i>
+                        <input id="nip" type="text" value="{{ old('nip') }}" name="nip"
+                            placeholder="Masukkan NIS / NIP / Email" autocomplete="username" required>
+                    </div>
                 </div>
 
-                <div class="input-icon-wrap" style="margin-bottom:28px;">
-                    <i class="fas fa-lock icon"></i>
-                    <input type="password" name="password" placeholder="Password" autocomplete="current-password">
+                <div class="form-group last-field">
+                    <div class="input-icon-wrap">
+                        <i class="fas fa-lock icon"></i>
+                        <input id="password" type="password" name="password"
+                            placeholder="Masukkan kata sandi" autocomplete="current-password" required>
+                        <button type="button" class="btn-toggle-pass" id="toggle-password" aria-label="Tampilkan kata sandi">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                    </div>
                 </div>
 
-                <button id="login-btn" class="btn-login" type="submit">
-                    <i class="fas fa-sign-in-alt"></i>
-                    Masuk
-                </button>
+                <div class="action-group">
+                    <button id="login-btn" class="btn-login" type="submit">
+                        <span>Masuk</span>
+                        <i class="fas fa-arrow-right"></i>
+                    </button>
 
-                <a href="/" class="btn-back">
-                    <i class="fas fa-arrow-left"></i>
-                    Kembali ke Beranda
-                </a>
+                    <a href="/" class="btn-back">
+                        <i class="fas fa-arrow-left"></i>
+                        <span>Kembali ke Beranda</span>
+                    </a>
+                </div>
+
+                <div class="login-help-text">
+                    Ada masalah saat login? klik <a href="{{ route('public.help-center.index', ['from' => 'login']) }}">Pusat Bantuan</a>
+                </div>
             </form>
         </div>
 
@@ -353,6 +494,13 @@
             loginBtn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Memproses...';
         });
     </script>
+
+    @include('layout.help-center-fab', [
+        'hcFabIsPublic' => true,
+        'hcFabShowBadge' => false,
+        'hcFabHref' => route('public.help-center.index', ['from' => 'login']),
+        'hcFabAriaLabel' => 'Buka Pusat Bantuan WebPKL',
+    ])
 
 </body>
 </html>

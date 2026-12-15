@@ -154,6 +154,7 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="{{ asset('css/help-center-fab.css') }}?v={{ filemtime(public_path('css/help-center-fab.css')) }}">
 </head>
 <body class="antialiased text-slate-900 bg-white">
 
@@ -961,5 +962,12 @@
             }
         });
     </script>
+
+    @include('layout.help-center-fab', [
+        'hcFabIsPublic' => true,
+        'hcFabShowBadge' => false,
+        'hcFabHref' => route('public.help-center.index', ['from' => 'landing']),
+        'hcFabAriaLabel' => 'Buka Pusat Bantuan WebPKL',
+    ])
 </body>
 </html>

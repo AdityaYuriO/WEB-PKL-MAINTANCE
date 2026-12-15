@@ -196,7 +196,7 @@ class HelpTelegramWebhookController extends Controller
      */
     private function handleStartCommand(HelpTelegramLog $log, array $payload): JsonResponse
     {
-        $verification = $this->verificationService->handleTelegramStartUpdate($payload, false);
+        $verification = $this->verificationService->handleTelegramStartUpdate($payload, true);
 
         $log->update([
             'processing_status' => $verification['ok'] ? 'processed' : 'ignored',

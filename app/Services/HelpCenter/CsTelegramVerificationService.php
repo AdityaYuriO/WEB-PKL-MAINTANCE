@@ -284,11 +284,20 @@ class CsTelegramVerificationService
         }
 
         $trimmedText = trim($text);
+        $invalidCodeReply = 'Kode aktivasi tidak valid. Silakan periksa kembali kode yang Anda masukkan dan coba lagi menggunakan perintah /start [CODE].';
+        $expiredCodeReply = 'Kode aktivasi sudah kedaluwarsa. Silakan buat kode aktivasi baru melalui Panel CS WebPKL.';
+        $alreadyLinkedReply = 'Aktivasi ditolak. Akun Telegram Anda sudah terhubung dengan akun WebPKL lain. Silakan putuskan koneksi akun sebelumnya melalui Panel CS WebPKL terlebih dahulu.';
+        $verifiedSuccessReply = "Berhasil! Akun Telegram Anda telah terhubung dengan WebPKL sebagai Agent Customer Service.\n\nSekarang Anda dapat menerima notifikasi tiket dan membalas pesan siswa melalui bot Telegram TATA RIKSA K-ONE.";
+
         if (preg_match('/^\/start(?:@([A-Za-z0-9_]+))?(?:\s+([^\s]+))?$/i', $trimmedText, $matches) !== 1) {
-            return $this->buildFailureResult(
-                'unsupported_command',
-                'Pesan bukan perintah /start verifikasi CS.',
-                'Gunakan perintah /start KODE_VERIFIKASI untuk menghubungkan akun CS.'
+            return $this->sendVerificationReplyIfNeeded(
+                $notifyTelegram,
+                $normalizedChatId,
+                $this->buildFailureResult(
+                    'unsupported_command',
+                    'Pesan bukan perintah /start verifikasi CS.',
+                    $invalidCodeReply
+                )
             );
         }
 
@@ -304,24 +313,40 @@ class CsTelegramVerificationService
 
         $code = $this->parseStartCode($trimmedText);
         if ($code === null) {
-            return $this->buildFailureResult(
-                'missing_code',
-                'Kode verifikasi tidak disertakan setelah perintah /start.',
-                'Silakan kirim perintah dengan kode verifikasi Anda. Contoh: /start KODEANDA'
+            return $this->sendVerificationReplyIfNeeded(
+                $notifyTelegram,
+                $normalizedChatId,
+                $this->buildFailureResult(
+                    'missing_code',
+                    'Kode verifikasi tidak disertakan setelah perintah /start.',
+                    $invalidCodeReply
+                )
             );
         }
 
         if (strlen($code) > 32) {
-            return $this->buildFailureResult(
-                'invalid_code',
-                'Format kode verifikasi tidak valid.',
-                'Kode verifikasi tidak valid atau akun CS tidak terdaftar.'
+            return $this->sendVerificationReplyIfNeeded(
+                $notifyTelegram,
+                $normalizedChatId,
+                $this->buildFailureResult(
+                    'invalid_code',
+                    'Format kode verifikasi tidak valid.',
+                    $invalidCodeReply
+                )
             );
         }
 
         $normalizedUsername = $this->normalizeUsername($telegramUsername);
 
-        $result = DB::transaction(function () use ($code, $normalizedChatId, $normalizedUsername): array {
+        $result = DB::transaction(function () use (
+            $code,
+            $normalizedChatId,
+            $normalizedUsername,
+            $invalidCodeReply,
+            $expiredCodeReply,
+            $alreadyLinkedReply,
+            $verifiedSuccessReply
+        ): array {
             $agent = HelpCsAgent::withTrashed()
                 ->where('verification_code', $code)
                 ->lockForUpdate()
@@ -336,7 +361,7 @@ class CsTelegramVerificationService
                 return $this->buildFailureResult(
                     'invalid_code',
                     'Kode verifikasi tidak valid atau akun belum terdaftar sebagai CS.',
-                    'Verifikasi gagal. Akun Anda tidak terdaftar sebagai CS atau kode verifikasi tidak valid.'
+                    $invalidCodeReply
                 );
             }
 
@@ -381,7 +406,7 @@ class CsTelegramVerificationService
                 return $this->buildFailureResult(
                     'code_expired',
                     'Kode verifikasi Telegram CS sudah kedaluwarsa.',
-                    'Kode verifikasi sudah kedaluwarsa. Minta kode baru melalui admin WebPKL.'
+                    $expiredCodeReply
                 );
             }
 
@@ -401,7 +426,7 @@ class CsTelegramVerificationService
                 return $this->buildFailureResult(
                     'chat_id_conflict',
                     'Satu Telegram Chat ID tidak boleh terhubung ke lebih dari satu akun CS.',
-                    'Akun Telegram ini sudah terhubung ke akun CS lain.'
+                    $alreadyLinkedReply
                 );
             }
 
@@ -425,17 +450,42 @@ class CsTelegramVerificationService
                 'ok' => true,
                 'status' => 'verified',
                 'message' => 'Akun Telegram CS berhasil diverifikasi.',
-                'reply_text' => "Verifikasi berhasil. Akun Telegram Anda telah terhubung sebagai CS WebPKL ({$agent->name}).",
+                'reply_text' => $verifiedSuccessReply,
                 'cs_agent' => $agent->fresh(),
                 'telegram_reply' => null,
             ];
         });
 
-        if ($notifyTelegram && $this->telegramBotService->isConfigured()) {
-            $result['telegram_reply'] = $this->telegramBotService->sendMessage(
-                $normalizedChatId,
-                $result['reply_text']
-            );
+        return $this->sendVerificationReplyIfNeeded($notifyTelegram, $normalizedChatId, $result);
+    }
+
+    /**
+     * Kirim balasan hasil verifikasi ke Telegram hanya saat diminta oleh webhook dan bot terkonfigurasi.
+     *
+     * @param  array<string, mixed>  $result
+     * @return array<string, mixed>
+     */
+    private function sendVerificationReplyIfNeeded(bool $notifyTelegram, string $normalizedChatId, array $result): array
+    {
+        $replyText = trim((string) ($result['reply_text'] ?? ''));
+
+        if (! $notifyTelegram || $normalizedChatId === '' || $replyText === '' || ! $this->telegramBotService->isConfigured()) {
+            return $result;
+        }
+
+        try {
+            $result['telegram_reply'] = $this->telegramBotService->sendMessage($normalizedChatId, $replyText);
+        } catch (\Throwable $e) {
+            Log::warning('Gagal mengirim balasan verifikasi CS ke Telegram.', [
+                'telegram_chat_id' => $normalizedChatId,
+                'status' => $result['status'] ?? null,
+                'exception' => $e::class,
+            ]);
+
+            $result['telegram_reply'] = [
+                'ok' => false,
+                'description' => 'Gagal mengirim balasan ke Telegram API.',
+            ];
         }
 
         return $result;
