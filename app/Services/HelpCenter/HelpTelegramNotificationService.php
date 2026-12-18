@@ -8,6 +8,7 @@ use App\Models\HelpTicket;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -135,9 +136,14 @@ class HelpTelegramNotificationService
             $text = $this->formatNotificationText($lockedTicket, $freshMessage, $title);
 
             try {
-                $apiResponse = $this->telegramBotService->sendMessage($targetChatId, $text, [
-                    'disable_web_page_preview' => true,
-                ]);
+                $localPhotoPath = $this->resolveReadablePhotoPath($freshMessage);
+                if ($localPhotoPath !== null) {
+                    $apiResponse = $this->telegramBotService->sendPhoto($targetChatId, $localPhotoPath, $text);
+                } else {
+                    $apiResponse = $this->telegramBotService->sendMessage($targetChatId, $text, [
+                        'disable_web_page_preview' => true,
+                    ]);
+                }
             } catch (Throwable $exception) {
                 Log::error('Pengecualian saat mengirim notifikasi tiket ke Telegram CS.', [
                     'ticket_id' => $lockedTicket->id,
@@ -187,15 +193,43 @@ class HelpTelegramNotificationService
             && $message->telegram_message_id !== null;
     }
 
+    private function resolveReadablePhotoPath(?HelpMessage $message): ?string
+    {
+        if (! $message || $message->message_type !== 'image' || blank($message->attachment_path) || $message->deleted_at !== null) {
+            return null;
+        }
+
+        try {
+            $disk = Storage::disk('local');
+            $relPath = (string) $message->attachment_path;
+            if (! $disk->exists($relPath)) {
+                return null;
+            }
+
+            $absPath = $disk->path($relPath);
+
+            return is_file($absPath) && is_readable($absPath) ? $absPath : null;
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
     private function formatNotificationText(HelpTicket $ticket, ?HelpMessage $message, string $title): string
     {
         $studentName = $ticket->resolveStudentName();
         $studentNip = $ticket->resolveStudentNip();
         $studentLine = filled($studentNip) ? "{$studentName} ({$studentNip})" : $studentName;
 
-        $body = $message !== null && filled($message->message)
-            ? Str::limit(trim((string) $message->message), self::MAX_BODY_CHARS, '...')
-            : '(Belum ada teks pesan)';
+        if ($message !== null && filled($message->message)) {
+            $body = Str::limit(trim((string) $message->message), self::MAX_BODY_CHARS, '...');
+            if ($message->message_type === 'image' && filled($message->attachment_path)) {
+                $body = "[Lampiran Foto]\n".$body;
+            }
+        } elseif ($message !== null && $message->message_type === 'image' && filled($message->attachment_path)) {
+            $body = '(Mengirim lampiran foto)';
+        } else {
+            $body = '(Belum ada teks pesan)';
+        }
 
         return implode("\n", [
             "[{$title}]",

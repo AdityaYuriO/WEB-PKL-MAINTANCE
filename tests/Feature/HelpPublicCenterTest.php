@@ -150,6 +150,7 @@ class HelpPublicCenterTest extends TestCase
         config()->set('services.telegram.webhook_secret', self::TEST_WEBHOOK_SECRET);
         config()->set('services.telegram.api_base_url', 'https://api.telegram.org');
         config()->set('services.telegram.timeout', 5);
+        config()->set('app.key', config('app.key') ?: 'base64:'.base64_encode(str_repeat('a', 32)));
     }
 
     public function test_landing_and_login_pages_render_public_help_center_fab_without_auth(): void
@@ -384,5 +385,137 @@ class HelpPublicCenterTest extends TestCase
         $this->getJson("/bantuan/tickets/{$otherAnonymousTicket->id}")->assertStatus(403);
         $this->postJson("/bantuan/tickets/{$otherAnonymousTicket->id}/messages", ['message' => 'Coba susupi'])->assertStatus(403);
         $this->get("/bantuan/tiket/{$otherAnonymousTicket->id}")->assertStatus(403);
+    }
+
+    public function test_multiple_anonymous_tickets_persist_after_http_session_expires_and_reject_forged_tokens(): void
+    {
+        Http::fake([
+            'https://api.telegram.org/*' => Http::response(['ok' => true, 'result' => ['message_id' => 9501]], 200),
+        ]);
+
+        $csUser = User::create([
+            'name' => 'CS Persisten',
+            'email' => 'cs-persist@webpkl.test',
+            'password' => bcrypt('secret'),
+            'role' => 'hubin',
+            'status' => 'aktif',
+        ]);
+
+        HelpCsAgent::create([
+            'user_id' => $csUser->id,
+            'name' => 'CS Persisten',
+            'telegram_chat_id' => '44556677',
+            'telegram_username' => 'cs_persist',
+            'is_active' => true,
+            'availability_status' => 'online',
+            'telegram_verified_at' => now(),
+        ]);
+
+        $anonSessionId = 'anon-persistent-session-1234567890';
+
+        // 1. Pengunjung membuat dua tiket berbeda dengan anonymous_session_id yang sama
+        $res1 = $this->withHeaders(['X-Help-Anonymous-Session' => $anonSessionId])
+            ->postJson('/bantuan/tickets', [
+                'subject' => 'Tiket Pertama Pagi Hari',
+                'category' => 'Akun',
+                'message' => 'Pesan pertama saya.',
+            ]);
+        $res1->assertStatus(201);
+        $id1 = (int) $res1->json('data.ticket.id');
+        $tok1 = (string) $res1->json('data.access_token');
+        $this->assertMatchesRegularExpression('/^[a-f0-9]{64}$/', $tok1);
+
+        $res2 = $this->withHeaders(['X-Help-Anonymous-Session' => $anonSessionId])
+            ->postJson('/bantuan/tickets', [
+                'subject' => 'Tiket Kedua Siang Hari',
+                'category' => 'Jurnal',
+                'message' => 'Pesan kedua saya.',
+            ]);
+        $res2->assertStatus(201);
+        $id2 = (int) $res2->json('data.ticket.id');
+        $tok2 = (string) $res2->json('data.access_token');
+
+        // 2. Simulasi beberapa jam berlalu: HTTP session Laravel kedaluwarsa/terhapus total
+        $this->flushSession();
+
+        // Tanpa header token anonim, session yang sudah kedaluwarsa mengembalikan daftar kosong
+        $this->getJson('/bantuan/tickets')->assertOk()->assertJsonCount(0, 'data');
+
+        // 3. CS membalas tiket pertama & memperbarui status tiket kedua sementara pengunjung sedang offline
+        $this->actingAs($csUser)->postJson("/cs/help-center/tickets/{$id1}/messages", [
+            'message' => 'Balasan CS setelah beberapa jam.',
+        ])->assertStatus(201);
+
+        $this->actingAs($csUser)->patchJson("/cs/help-center/tickets/{$id2}/status", [
+            'status' => 'in_progress',
+        ])->assertOk();
+
+        // Reset auth session ke guest murni (tanpa session cookie tiket)
+        auth()->logout();
+        $this->flushSession();
+
+        // 4. Pengunjung kembali membuka browser dengan identitas localStorage (anonymous_session_id + semua tiket)
+        $ticketsHeader = "{$id1}:{$tok1},{$id2}:{$tok2}";
+        $listAfterHours = $this->getJson('/bantuan/tickets', [
+            'X-Help-Anonymous-Session' => $anonSessionId,
+            'X-Help-Anonymous-Tickets' => $ticketsHeader,
+        ]);
+
+        $listAfterHours->assertOk()
+            ->assertJsonCount(2, 'data')
+            ->assertJsonPath('meta.unread_messages_count', 1);
+
+        // Semua pembaruan pesan dan status dari DB tampil utuh
+        $returnedById = collect($listAfterHours->json('data'))->keyBy('id');
+        $this->assertSame('waiting_student', $returnedById->get($id1)['status']);
+        $this->assertSame(1, $returnedById->get($id1)['unread_messages_count']);
+        $this->assertSame('in_progress', $returnedById->get($id2)['status']);
+        $this->assertSame('Anonim', $returnedById->get($id1)['student_name']);
+
+        // Membuka riwayat percakapan tiket pertama & mengirim balasan lanjutan sebagai "Anonim"
+        $this->getJson("/bantuan/tickets/{$id1}", [
+            'X-Help-Anonymous-Session' => $anonSessionId,
+            'X-Help-Anonymous-Token' => $tok1,
+        ])->assertOk()
+            ->assertJsonCount(2, 'data.messages')
+            ->assertJsonPath('data.messages.1.message', 'Balasan CS setelah beberapa jam.');
+
+        $this->postJson("/bantuan/tickets/{$id2}/messages", [
+            'message' => 'Terima kasih sudah diproses.',
+        ], [
+            'X-Help-Anonymous-Session' => $anonSessionId,
+            'X-Help-Anonymous-Token' => $tok2,
+        ])->assertStatus(201)
+            ->assertJsonPath('data.message.sender_name', 'Anonim');
+
+        // 5. Keamanan: token palsu, cross-ticket, wrong session, atau nomor tiket saja tetap ditolak
+        $this->getJson("/bantuan/tickets/{$id1}", [
+            'X-Help-Anonymous-Session' => $anonSessionId,
+            'X-Help-Anonymous-Token' => str_repeat('a', 64),
+        ])->assertStatus(403);
+
+        $this->getJson("/bantuan/tickets/{$id2}", [
+            'X-Help-Anonymous-Session' => $anonSessionId,
+            'X-Help-Anonymous-Token' => $tok1,
+        ])->assertStatus(403);
+
+        $this->getJson("/bantuan/tickets/{$id1}", [
+            'X-Help-Anonymous-Session' => 'other-browser-session-9876543210',
+            'X-Help-Anonymous-Token' => $tok1,
+        ])->assertStatus(403);
+
+        // Attacker tanpa cookie sesi yang hanya menebak ID tiket dengan token palsu menerima 0 data
+        $this->flushSession();
+
+        $this->getJson('/bantuan/tickets', [
+            'X-Help-Anonymous-Session' => $anonSessionId,
+            'X-Help-Anonymous-Tickets' => "{$id1}:".str_repeat('f', 64),
+        ])->assertOk()->assertJsonCount(0, 'data');
+
+        // 6. Hapus sesi secara eksplisit membersihkan allowlist sesi tanpa menghapus record DB CS
+        $this->withSession(['help_center_guest_ticket_ids' => [$id1, $id2]]);
+        $this->postJson('/bantuan/session/clear')->assertOk();
+        $this->getJson('/bantuan/tickets')->assertOk()->assertJsonCount(0, 'data');
+        $this->assertSame('Anonim', HelpTicket::findOrFail($id1)->student_name);
     }
 }

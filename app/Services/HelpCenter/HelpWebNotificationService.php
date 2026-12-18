@@ -73,7 +73,7 @@ class HelpWebNotificationService
         }
 
         $studentName = $freshTicket->resolveStudentName();
-        $snippet = $this->sanitizeSnippet($initialMessage->message);
+        $snippet = $this->formatMessageSnippet($initialMessage);
         $assignedAgent = $freshTicket->assignedCs;
         $assignedUser = $assignedAgent ? $this->resolveValidCsUser($assignedAgent) : null;
 
@@ -168,7 +168,7 @@ class HelpWebNotificationService
         }
 
         $studentName = $freshTicket->resolveStudentName();
-        $snippet = $this->sanitizeSnippet($studentMessage->message);
+        $snippet = $this->formatMessageSnippet($studentMessage);
         $assignedAgent = $freshTicket->assignedCs;
         $assignedUser = $assignedAgent ? $this->resolveValidCsUser($assignedAgent) : null;
 
@@ -261,7 +261,7 @@ class HelpWebNotificationService
         $csUserId = $csAgent?->user_id ?? $csMessage->sender_user_id;
         $csName = $csMessage->resolveSenderName();
         $studentName = $freshTicket->resolveStudentName();
-        $snippet = $this->sanitizeSnippet($csMessage->message);
+        $snippet = $this->formatMessageSnippet($csMessage);
 
         $student = $freshTicket->student;
         if ($student instanceof User
@@ -354,7 +354,9 @@ class HelpWebNotificationService
             ->first();
 
         $studentName = $freshTicket->resolveStudentName();
-        $snippet = $this->sanitizeSnippet($latestStudentMsg?->message ?? $freshTicket->subject);
+        $snippet = $latestStudentMsg !== null
+            ? $this->formatMessageSnippet($latestStudentMsg)
+            : $this->sanitizeSnippet($freshTicket->subject);
         $eventKey = $systemMessage !== null
             ? "sysmsg:{$systemMessage->id}"
             : ('assign:'.($freshTicket->updated_at?->timestamp ?? 0));
@@ -579,6 +581,7 @@ class HelpWebNotificationService
         return (int) HelpMessage::query()
             ->where('sender_type', 'cs')
             ->whereNull('read_at')
+            ->when(Schema::hasColumn('help_messages', 'deleted_at'), fn ($q) => $q->whereNull('deleted_at'))
             ->whereHas('ticket', fn ($q) => $q->where('student_id', $student->id))
             ->count();
     }
@@ -651,6 +654,7 @@ class HelpWebNotificationService
             ->whereIn('ticket_id', $ticketIds)
             ->where('sender_type', 'cs')
             ->whereNull('read_at')
+            ->when(Schema::hasColumn('help_messages', 'deleted_at'), fn ($q) => $q->whereNull('deleted_at'))
             ->groupBy('ticket_id')
             ->pluck('aggregate', 'ticket_id')
             ->map(fn ($count): int => (int) $count)
@@ -669,6 +673,7 @@ class HelpWebNotificationService
         return (int) HelpMessage::query()
             ->where('sender_type', 'student')
             ->whereNull('read_at')
+            ->when(Schema::hasColumn('help_messages', 'deleted_at'), fn ($q) => $q->whereNull('deleted_at'))
             ->whereHas('ticket', fn ($q) => $q->where('assigned_cs_id', $agent->id))
             ->count();
     }
@@ -690,6 +695,7 @@ class HelpWebNotificationService
             ->whereIn('ticket_id', $ticketIds)
             ->where('sender_type', 'student')
             ->whereNull('read_at')
+            ->when(Schema::hasColumn('help_messages', 'deleted_at'), fn ($q) => $q->whereNull('deleted_at'))
             ->whereHas('ticket', fn ($q) => $q->where('assigned_cs_id', $agent->id))
             ->groupBy('ticket_id')
             ->pluck('aggregate', 'ticket_id')
@@ -1094,6 +1100,23 @@ class HelpWebNotificationService
         }
 
         return '/';
+    }
+
+    private function formatMessageSnippet(HelpMessage $message): string
+    {
+        if ($message->deleted_at !== null) {
+            return 'Pesan telah dihapus';
+        }
+
+        if (filled($message->message)) {
+            return $this->sanitizeSnippet($message->message);
+        }
+
+        if ($message->message_type === 'image') {
+            return 'Mengirim lampiran foto';
+        }
+
+        return '(Pesan tanpa teks)';
     }
 
     private function sanitizeSnippet(?string $text): string

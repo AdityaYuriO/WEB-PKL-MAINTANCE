@@ -1,4 +1,3 @@
-
 <?php
 
 use App\Exports\DataAbsenKaprog;
@@ -46,6 +45,9 @@ use App\Http\Controllers\KaprogController;
 use App\Http\Controllers\ProkerController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RateHubRatingController;
+use App\Http\Controllers\AdminPasswordResetLinkController;
+use App\Http\Controllers\AdminSessionController;
+use App\Http\Controllers\AdminUserController;
 use App\Http\Controllers\HakAksesController;
 use App\Http\Controllers\HelpCsPanelController;
 use App\Http\Controllers\HelpCsTicketController;
@@ -102,6 +104,14 @@ Route::get('/', function () {
 Route::get('/login', [HakAksesController::class, 'index'])->name('login');
 Route::post('/login', [HakAksesController::class, 'login']);
 
+// Reset password via link sekali pakai yang dibuat oleh Administrator (tanpa wajib login)
+Route::get('/reset-password/link/{token}', [AdminPasswordResetLinkController::class, 'show'])
+    ->middleware('throttle:30,1,adm_pwd_reset_view')
+    ->name('password.admin-reset.show');
+Route::post('/reset-password/link', [AdminPasswordResetLinkController::class, 'update'])
+    ->middleware('throttle:15,1,adm_pwd_reset_submit')
+    ->name('password.admin-reset.update');
+
 // Pusat Bantuan publik (Landing Page & Login, tanpa wajib login; pengirim tercatat Anonim)
 Route::prefix('bantuan')
     ->name('public.help-center.')
@@ -136,6 +146,18 @@ Route::prefix('bantuan')
             ->middleware('throttle:30,1,help_public_messages_create')
             ->whereNumber('id')
             ->name('tickets.messages.store');
+        Route::delete('/tickets/{id}/messages/{messageId}', [HelpPublicCenterController::class, 'ticketsDestroyMessage'])
+            ->middleware('throttle:30,1,help_public_messages_delete')
+            ->whereNumber('id')
+            ->whereNumber('messageId')
+            ->name('tickets.messages.destroy');
+        Route::get('/messages/{messageId}/media', [HelpPublicCenterController::class, 'showMedia'])
+            ->middleware('throttle:120,1,help_public_media_read')
+            ->whereNumber('messageId')
+            ->name('messages.media');
+        Route::post('/session/clear', [HelpPublicCenterController::class, 'clearSession'])
+            ->middleware('throttle:30,1,help_public_clear')
+            ->name('session.clear');
     });
 
 Route::get('/home', function () {
@@ -277,6 +299,15 @@ Route::prefix('siswa/help-center')
             ->middleware('throttle:30,1,help_messages_create')
             ->whereNumber('id')
             ->name('tickets.messages.store');
+        Route::delete('/tickets/{id}/messages/{messageId}', [HelpTicketController::class, 'destroyMessage'])
+            ->middleware('throttle:30,1,help_messages_delete')
+            ->whereNumber('id')
+            ->whereNumber('messageId')
+            ->name('tickets.messages.destroy');
+        Route::get('/messages/{messageId}/media', [HelpTicketController::class, 'showMedia'])
+            ->middleware('throttle:120,1,help_media_read')
+            ->whereNumber('messageId')
+            ->name('messages.media');
     });
 
 // Help Center Panel, Pengaturan Pribadi, Chat & Manajemen Tiket untuk seluruh agen CS aktif (termasuk non-Hubin)
@@ -311,6 +342,20 @@ Route::prefix('cs/help-center')
             ->middleware('throttle:40,1,help_cs_messages_create')
             ->whereNumber('id')
             ->name('tickets.messages.store');
+        Route::patch('/tickets/{id}/messages/{messageId}', [HelpCsTicketController::class, 'updateMessage'])
+            ->middleware('throttle:40,1,help_cs_messages_update')
+            ->whereNumber('id')
+            ->whereNumber('messageId')
+            ->name('tickets.messages.update');
+        Route::delete('/tickets/{id}/messages/{messageId}', [HelpCsTicketController::class, 'destroyMessage'])
+            ->middleware('throttle:30,1,help_cs_messages_delete')
+            ->whereNumber('id')
+            ->whereNumber('messageId')
+            ->name('tickets.messages.destroy');
+        Route::get('/messages/{messageId}/media', [HelpCsTicketController::class, 'showMedia'])
+            ->middleware('throttle:120,1,help_cs_media_read')
+            ->whereNumber('messageId')
+            ->name('messages.media');
         Route::patch('/tickets/{id}/status', [HelpCsTicketController::class, 'updateStatus'])
             ->middleware('throttle:30,1,help_cs_tickets_status')
             ->whereNumber('id')
@@ -414,6 +459,10 @@ Route::middleware(['auth', 'hakakses:hubin'])->group(function () {
                 ->middleware('throttle:120,1,help_hubin_tickets_read')
                 ->whereNumber('id')
                 ->name('tickets.show');
+            Route::get('/messages/{messageId}/media', [HelpHubinAgentController::class, 'showMedia'])
+                ->middleware('throttle:120,1,help_hubin_media_read')
+                ->whereNumber('messageId')
+                ->name('messages.media');
         });
 
 
@@ -891,6 +940,32 @@ Route::middleware(['auth', 'hakakses:kepsek'])->group(function () {
 Route::middleware(['auth', 'hakakses:administrator'])->group(function () {
     Route::get('/dashboard/administrator', [HakAksesController::class, 'administrator'])
         ->name('administrator.dashboard');
+
+    Route::prefix('administrator')->name('administrator.')->group(function () {
+        Route::get('/sessions', [AdminSessionController::class, 'index'])
+            ->name('sessions.index');
+        Route::post('/sessions/revoke', [AdminSessionController::class, 'revoke'])
+            ->middleware('throttle:30,1,adm_sessions_write')
+            ->name('sessions.revoke');
+        Route::post('/cache/clear', [AdminSessionController::class, 'clearCache'])
+            ->middleware('throttle:10,1,adm_cache_clear')
+            ->name('cache.clear');
+
+        Route::get('/users', [AdminUserController::class, 'index'])
+            ->name('users.index');
+        Route::put('/users/{id}', [AdminUserController::class, 'update'])
+            ->whereNumber('id')
+            ->middleware('throttle:30,1,adm_users_write')
+            ->name('users.update');
+        Route::delete('/users/{id}', [AdminUserController::class, 'destroy'])
+            ->whereNumber('id')
+            ->middleware('throttle:30,1,adm_users_write')
+            ->name('users.destroy');
+        Route::post('/users/{id}/reset-link', [AdminUserController::class, 'generateResetLink'])
+            ->whereNumber('id')
+            ->middleware('throttle:20,1,adm_users_reset_link')
+            ->name('users.reset-link');
+    });
 });
 
 

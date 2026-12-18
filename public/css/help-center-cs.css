@@ -944,6 +944,69 @@ html.dark-style .hc-cs-shell,
     margin: 0;
 }
 
+/* Link eksternal biasa & tombol kontekstual link internal WebPKL */
+.hc-cs-msg-text .hc-msg-link {
+    color: #2563eb;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    word-break: break-word;
+}
+
+html.dark-style .hc-cs-msg-text .hc-msg-link,
+[data-bs-theme="dark"] .hc-cs-msg-text .hc-msg-link {
+    color: #60a5fa;
+}
+
+.hc-cs-msg-row.is-cs .hc-cs-msg-text .hc-msg-link {
+    color: #dbeafe;
+}
+
+.hc-cs-msg-text .hc-msg-action-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0.3rem 0.15rem 0.15rem 0;
+    padding: 0.4rem 0.72rem;
+    border-radius: var(--hc-radius-sm);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1.25;
+    text-decoration: none;
+    white-space: normal;
+    max-width: 100%;
+    vertical-align: middle;
+    background-color: #2563eb;
+    color: #ffffff;
+    border: 1px solid #2563eb;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.hc-cs-msg-text .hc-msg-action-btn:hover,
+.hc-cs-msg-text .hc-msg-action-btn:focus-visible {
+    background-color: #1d4ed8;
+    border-color: #1d4ed8;
+    color: #ffffff;
+    text-decoration: none;
+}
+
+.hc-cs-msg-text .hc-msg-action-btn:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 2px;
+}
+
+.hc-cs-msg-row.is-cs .hc-cs-msg-text .hc-msg-action-btn {
+    background-color: #ffffff;
+    color: #0f172a;
+    border-color: rgba(255, 255, 255, 0.45);
+}
+
+.hc-cs-msg-row.is-cs .hc-cs-msg-text .hc-msg-action-btn:hover,
+.hc-cs-msg-row.is-cs .hc-cs-msg-text .hc-msg-action-btn:focus-visible {
+    background-color: #eff6ff;
+    color: #1e3a8a;
+}
+
 .hc-cs-msg-attachment {
     margin-top: 0.5rem;
     padding: 0.45rem 0.65rem;
@@ -1739,4 +1802,286 @@ html.dark-style .hc-cs-shell,
     font-weight: 700;
     line-height: 1.25;
     white-space: nowrap;
+}
+
+/* ── PHOTO ATTACHMENTS, EDIT & DELETE ACTIONS ─────────────────────────── */
+.hc-cs-bubble-group {
+    display: inline-flex;
+    align-items: flex-end;
+    gap: 0.35rem;
+    max-width: 100%;
+}
+
+.hc-cs-msg-row.is-cs .hc-cs-bubble-group {
+    flex-direction: row-reverse;
+}
+
+.hc-cs-msg-bubble.is-deleted {
+    background-color: var(--hc-surface-muted) !important;
+    color: var(--hc-ink-subtle) !important;
+    border: 1px dashed var(--hc-border-strong) !important;
+    box-shadow: none;
+}
+
+.hc-cs-shell .hc-msg-deleted-note {
+    margin: 0;
+    font-style: italic;
+    font-size: 0.8125rem;
+    line-height: 1.4;
+}
+
+.hc-cs-shell .hc-msg-edited-tag {
+    font-style: italic;
+    color: var(--hc-ink-subtle);
+}
+
+.hc-cs-shell .hc-msg-photo-wrap {
+    margin-top: 0.4rem;
+    max-width: 100%;
+}
+
+.hc-cs-shell .hc-msg-photo-wrap:first-child {
+    margin-top: 0;
+}
+
+.hc-cs-shell .hc-msg-photo-link {
+    display: inline-block;
+    max-width: 100%;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid rgba(15, 23, 42, 0.12);
+    background-color: rgba(15, 23, 42, 0.06);
+}
+
+.hc-cs-shell .hc-msg-photo-img {
+    display: block;
+    max-width: min(260px, 100%);
+    max-height: 260px;
+    width: auto;
+    height: auto;
+    object-fit: cover;
+}
+
+.hc-cs-shell .hc-msg-photo-caption {
+    margin-top: 0.25rem;
+    font-size: 0.6875rem;
+    opacity: 0.82;
+    line-height: 1.3;
+}
+
+.hc-cs-shell .hc-msg-photo-expired {
+    padding: 0.45rem 0.65rem;
+    border-radius: 8px;
+    border: 1px dashed currentColor;
+    opacity: 0.78;
+    font-size: 0.75rem;
+    line-height: 1.35;
+}
+
+/* Composer Photo Preview & Attach Button */
+.hc-cs-shell .hc-msg-photo-preview-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    margin-bottom: 0.5rem;
+    padding: 0.45rem 0.6rem;
+    border-radius: var(--hc-radius-sm);
+    border: 1px solid var(--hc-border);
+    background-color: var(--hc-surface-muted);
+}
+
+.hc-cs-shell .hc-msg-photo-preview-thumb {
+    width: 44px;
+    height: 44px;
+    border-radius: 6px;
+    object-fit: cover;
+    border: 1px solid var(--hc-border);
+    flex-shrink: 0;
+}
+
+.hc-cs-shell .hc-msg-photo-preview-info {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+}
+
+.hc-cs-shell .hc-msg-photo-preview-name {
+    font-size: 0.78125rem;
+    font-weight: 600;
+    color: var(--hc-ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.hc-cs-shell .hc-msg-photo-preview-meta {
+    font-size: 0.6875rem;
+    color: var(--hc-ink-subtle);
+}
+
+.hc-cs-shell .hc-msg-photo-clear-btn {
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border-radius: 6px;
+    border: 1px solid var(--hc-border);
+    background-color: var(--hc-surface);
+    color: var(--hc-ink-muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.hc-cs-shell .hc-msg-photo-clear-btn:hover {
+    background-color: var(--hc-danger-bg);
+    color: var(--hc-danger-ink);
+    border-color: var(--hc-danger-border);
+}
+
+.hc-cs-photo-attach-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+/* Inline Message Edit Box */
+.hc-cs-msg-edit-box {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    min-width: min(300px, 68vw);
+}
+
+.hc-cs-msg-edit-input {
+    min-height: 68px;
+    background-color: var(--hc-surface);
+    color: var(--hc-ink);
+    font-size: 0.8125rem;
+}
+
+.hc-cs-msg-edit-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.4rem;
+}
+
+/* Message Actions: Desktop quick-delete + 3-dot Edit/Cancel for CS, Mobile 3-dot */
+.hc-cs-shell .hc-msg-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.15rem;
+    flex-shrink: 0;
+    margin-bottom: 0.15rem;
+}
+
+.hc-cs-shell .hc-msg-action-icon {
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    background-color: transparent;
+    color: var(--hc-ink-subtle);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    opacity: 0.72;
+    transition: background-color 0.14s ease, color 0.14s ease, opacity 0.14s ease, border-color 0.14s ease;
+}
+
+.hc-cs-shell .hc-msg-action-icon:hover,
+.hc-cs-shell .hc-msg-action-icon:focus-visible {
+    opacity: 1;
+    background-color: var(--hc-surface-muted);
+    border-color: var(--hc-border);
+    color: var(--hc-ink);
+}
+
+.hc-cs-shell .hc-msg-quick-delete:hover,
+.hc-cs-shell .hc-msg-quick-delete:focus-visible {
+    background-color: var(--hc-danger-bg);
+    border-color: var(--hc-danger-border);
+    color: var(--hc-danger-ink);
+}
+
+.hc-cs-shell .hc-msg-menu-wrap {
+    position: relative;
+    display: none;
+}
+
+.hc-cs-shell .hc-msg-menu-wrap.has-edit-option {
+    display: inline-flex;
+}
+
+.hc-cs-shell .hc-msg-menu-dropdown {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 4px);
+    min-width: 162px;
+    padding: 0.28rem;
+    border-radius: var(--hc-radius-sm);
+    border: 1px solid var(--hc-border);
+    background-color: var(--hc-surface);
+    box-shadow: var(--hc-shadow-md);
+    display: none;
+    flex-direction: column;
+    gap: 0.125rem;
+    z-index: 30;
+}
+
+.hc-cs-shell .hc-msg-menu-dropdown.is-open {
+    display: flex;
+}
+
+.hc-cs-shell .hc-msg-menu-dropdown.is-open-right {
+    right: auto;
+    left: 0;
+}
+
+.hc-cs-shell .hc-msg-menu-dropdown.is-open-up {
+    top: auto;
+    bottom: calc(100% + 4px);
+}
+
+.hc-cs-shell .hc-msg-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    width: 100%;
+    padding: 0.42rem 0.6rem;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--hc-ink);
+    font-size: 0.78125rem;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+}
+
+.hc-cs-shell .hc-msg-menu-item:hover {
+    background-color: var(--hc-surface-muted);
+}
+
+.hc-cs-shell .hc-msg-menu-item.is-danger {
+    color: var(--hc-danger-ink);
+}
+
+.hc-cs-shell .hc-msg-menu-item.is-danger:hover {
+    background-color: var(--hc-danger-bg);
+}
+
+@media (max-width: 767.98px) {
+    .hc-cs-shell .hc-msg-quick-delete {
+        display: none !important;
+    }
+
+    .hc-cs-shell .hc-msg-menu-wrap {
+        display: inline-flex;
+    }
 }

@@ -53,6 +53,11 @@
         isLoadingAgents: false,
         isLoadingCandidates: false,
         isSubmittingReply: false,
+        isCompressingPhoto: false,
+        pendingPhoto: null,
+        editingMessageId: null,
+        editingDraft: '',
+        isSavingEdit: false,
         isUpdatingStatus: false,
         isGeneratingCode: false,
         isDisconnectingTelegram: false,
@@ -140,6 +145,13 @@
         newMsgBtn: document.getElementById('hc-cs-new-msg-btn'),
         composerSection: document.getElementById('hc-cs-composer'),
         closedBanner: document.getElementById('hc-cs-closed-banner'),
+        photoPreviewBar: document.getElementById('hc-cs-photo-preview-bar'),
+        photoPreviewImg: document.getElementById('hc-cs-photo-preview-img'),
+        photoPreviewName: document.getElementById('hc-cs-photo-preview-name'),
+        photoPreviewMeta: document.getElementById('hc-cs-photo-preview-meta'),
+        photoClearBtn: document.getElementById('hc-cs-photo-clear-btn'),
+        photoInput: document.getElementById('hc-cs-photo-input'),
+        photoBtn: document.getElementById('hc-cs-photo-btn'),
         replyForm: document.getElementById('hc-cs-reply-form'),
         replyInput: document.getElementById('hc-cs-reply-input'),
         replyCharCount: document.getElementById('hc-cs-reply-charcount'),
@@ -251,7 +263,7 @@
 
         if (opts.method && opts.method !== 'GET') {
             headers['X-CSRF-TOKEN'] = csrfToken;
-            if (!headers['Content-Type']) {
+            if (!headers['Content-Type'] && !(opts.body instanceof FormData)) {
                 headers['Content-Type'] = 'application/json';
             }
         }
@@ -294,6 +306,158 @@
             return (size / 1024).toFixed(1) + ' KB';
         }
         return (size / 1048576).toFixed(1) + ' MB';
+    }
+
+    function clearPendingPhoto() {
+        if (state.pendingPhoto && state.pendingPhoto.previewUrl) {
+            try {
+                URL.revokeObjectURL(state.pendingPhoto.previewUrl);
+            } catch (e) {
+                // abaikan
+            }
+        }
+        state.pendingPhoto = null;
+        if (els.photoInput) {
+            els.photoInput.value = '';
+        }
+        if (els.photoPreviewImg) {
+            els.photoPreviewImg.removeAttribute('src');
+        }
+        if (els.photoPreviewName) {
+            els.photoPreviewName.textContent = '-';
+        }
+        if (els.photoPreviewMeta) {
+            els.photoPreviewMeta.textContent = '-';
+        }
+        if (els.photoPreviewBar) {
+            els.photoPreviewBar.classList.add('hc-cs-hidden');
+        }
+    }
+
+    async function handleCsPhotoSelected(file) {
+        if (!file) {
+            return;
+        }
+        if (!window.HelpCenterMedia || typeof window.HelpCenterMedia.validateAndCompressPhoto !== 'function') {
+            showFeedback('Fitur unggah foto belum siap. Muat ulang halaman.', 'error');
+            return;
+        }
+
+        state.isCompressingPhoto = true;
+        if (els.photoBtn) els.photoBtn.disabled = true;
+
+        try {
+            const prepared = await window.HelpCenterMedia.validateAndCompressPhoto(file);
+            clearPendingPhoto();
+            state.pendingPhoto = prepared;
+
+            if (els.photoPreviewImg) {
+                els.photoPreviewImg.src = prepared.previewUrl;
+            }
+            if (els.photoPreviewName) {
+                els.photoPreviewName.textContent = prepared.fileName;
+            }
+            if (els.photoPreviewMeta) {
+                const origLabel = window.HelpCenterMedia.formatBytes(prepared.originalSize);
+                const compLabel = window.HelpCenterMedia.formatBytes(prepared.compressedSize);
+                els.photoPreviewMeta.textContent = (origLabel && compLabel && prepared.compressedSize < prepared.originalSize)
+                    ? ('Dikompres: ' + origLabel + ' -> ' + compLabel)
+                    : (compLabel || 'Siap dikirim');
+            }
+            if (els.photoPreviewBar) {
+                els.photoPreviewBar.classList.remove('hc-cs-hidden');
+            }
+        } catch (err) {
+            clearPendingPhoto();
+            showFeedback((err && err.message) ? err.message : 'Gagal memproses foto.', 'error');
+        } finally {
+            state.isCompressingPhoto = false;
+            if (els.photoBtn) els.photoBtn.disabled = false;
+        }
+    }
+
+    function cancelEditMessage() {
+        state.editingMessageId = null;
+        state.editingDraft = '';
+        state.renderedThreadFingerprint = '';
+    }
+
+    function startEditMessage(msg) {
+        if (!msg || !msg.id) {
+            return;
+        }
+        state.editingMessageId = Number(msg.id);
+        state.editingDraft = String(msg.message || '');
+        state.renderedThreadFingerprint = '';
+        renderTicketDetail();
+
+        const activeTextarea = els.thread ? els.thread.querySelector('.hc-cs-msg-edit-input') : null;
+        if (activeTextarea) {
+            activeTextarea.focus();
+            const len = activeTextarea.value.length;
+            try {
+                activeTextarea.setSelectionRange(len, len);
+            } catch (e) {
+                // abaikan
+            }
+        }
+    }
+
+    async function saveEditMessage(msg, nextText) {
+        if (!msg || !msg.id || !state.selectedTicketId || state.isSavingEdit || !endpoints.ticket_message_update_template) {
+            return;
+        }
+        const trimmed = String(nextText || '').trim();
+        if (trimmed === '') {
+            showFeedback('Teks pesan hasil edit tidak boleh kosong.', 'error');
+            return;
+        }
+
+        state.isSavingEdit = true;
+        try {
+            let url = replaceUrlParam(endpoints.ticket_message_update_template, '__TICKET_ID__', state.selectedTicketId);
+            url = replaceUrlParam(url, '__MESSAGE_ID__', msg.id);
+            const payload = await requestJson(url, {
+                method: 'PATCH',
+                body: JSON.stringify({ message: trimmed }),
+            });
+            state.editingMessageId = null;
+            state.editingDraft = '';
+            state.renderedThreadFingerprint = '';
+            showFeedback(payload.message || 'Pesan berhasil diperbarui.', 'success');
+            await Promise.all([selectTicket(state.selectedTicketId), loadTickets(true)]);
+        } catch (err) {
+            showFeedback((err && err.message) ? err.message : 'Gagal memperbarui pesan.', 'error');
+        } finally {
+            state.isSavingEdit = false;
+        }
+    }
+
+    async function handleCsDeleteMessage(msg) {
+        if (!msg || !msg.id || !state.selectedTicketId || !endpoints.ticket_message_delete_template) {
+            return;
+        }
+        const promptMsg = msg.can_edit
+            ? 'Batalkan / hapus pesan Anda ini? Pesan akan hilang untuk siswa juga.'
+            : 'Hapus pesan ini?';
+        if (!window.confirm(promptMsg)) {
+            return;
+        }
+
+        try {
+            let url = replaceUrlParam(endpoints.ticket_message_delete_template, '__TICKET_ID__', state.selectedTicketId);
+            url = replaceUrlParam(url, '__MESSAGE_ID__', msg.id);
+            const payload = await requestJson(url, { method: 'DELETE' });
+            if (state.editingMessageId === Number(msg.id)) {
+                state.editingMessageId = null;
+                state.editingDraft = '';
+            }
+            state.renderedThreadFingerprint = '';
+            showFeedback(payload.message || 'Pesan telah dihapus.', 'success');
+            await Promise.all([selectTicket(state.selectedTicketId), loadTickets(true)]);
+        } catch (err) {
+            showFeedback((err && err.message) ? err.message : 'Gagal menghapus pesan.', 'error');
+        }
     }
 
     function syncComposerUi() {
@@ -610,6 +774,8 @@
     }
 
     function closeMobileDetail() {
+        clearPendingPhoto();
+        cancelEditMessage();
         state.selectedTicketId = null;
         window.__hcCsSelectedTicketId = null;
         state.selectedDetail = null;
@@ -629,7 +795,10 @@
                 m.delivery_status ?? '',
                 m.sent_at ?? '',
                 m.created_at ?? '',
-                (m.message || '').length,
+                m.message ?? '',
+                m.is_edited ? '1' : '0',
+                m.is_deleted ? '1' : '0',
+                m.attachment ? (m.attachment.url || '') : '',
             ].join(':');
         }).join('|');
 
@@ -690,6 +859,8 @@
 
         if (!isBackgroundPoll) {
             if (ticketSwitched || !state.selectedDetail) {
+                clearPendingPhoto();
+                cancelEditMessage();
                 state.selectedDetail = null;
                 state.renderedThreadFingerprint = '';
                 state.renderedMessageCount = 0;
@@ -901,7 +1072,10 @@
         }
 
         const nextFingerprint = buildThreadFingerprint(ticket, messages);
-        if (nextFingerprint !== state.renderedThreadFingerprint) {
+        const hasMountedEditor = Boolean(els.thread && els.thread.querySelector('.hc-cs-msg-edit-box'));
+        const pausePollOverwrite = state.editingMessageId !== null && hasMountedEditor;
+
+        if (nextFingerprint !== state.renderedThreadFingerprint && !pausePollOverwrite) {
             const prevCount = state.renderedMessageCount;
             const prevScrollTop = els.thread.scrollTop;
             const wasNearBottom = (els.thread.scrollHeight - els.thread.scrollTop - els.thread.clientHeight) < 84;
@@ -927,41 +1101,138 @@
                         : (msg.sender_type === 'system' ? 'is-system' : 'is-student');
                     row.className = 'hc-cs-msg-row ' + senderClass;
 
+                    const bubbleWrap = document.createElement('div');
+                    bubbleWrap.className = 'hc-cs-bubble-group';
+
                     const bubble = document.createElement('div');
-                    bubble.className = 'hc-cs-msg-bubble';
+                    bubble.className = 'hc-cs-msg-bubble' + (msg.is_deleted ? ' is-deleted' : '');
 
-                    if (msg.message) {
-                        const textP = document.createElement('p');
-                        textP.className = 'hc-cs-msg-text';
-                        textP.textContent = msg.message;
-                        bubble.appendChild(textP);
-                    }
+                    const isEditingThisMsg = !msg.is_deleted
+                        && !isReadOnly
+                        && msg.can_edit
+                        && state.editingMessageId === Number(msg.id);
 
-                    if (msg.attachment && (msg.attachment.name || msg.attachment.path)) {
-                        const attBox = document.createElement('div');
-                        attBox.className = 'hc-cs-msg-attachment';
+                    if (msg.is_deleted) {
+                        const deletedNote = document.createElement('p');
+                        deletedNote.className = 'hc-msg-deleted-note';
+                        deletedNote.textContent = 'Pesan telah dihapus';
+                        bubble.appendChild(deletedNote);
+                    } else if (isEditingThisMsg) {
+                        const editBox = document.createElement('div');
+                        editBox.className = 'hc-cs-msg-edit-box';
 
-                        const attMeta = document.createElement('div');
-                        attMeta.className = 'hc-cs-msg-attachment-meta';
+                        const editTextarea = document.createElement('textarea');
+                        editTextarea.className = 'hc-cs-textarea hc-cs-msg-edit-input';
+                        editTextarea.rows = 3;
+                        editTextarea.maxLength = 4000;
+                        editTextarea.value = state.editingDraft || msg.message || '';
+                        editTextarea.setAttribute('aria-label', 'Edit teks pesan');
+                        editTextarea.addEventListener('input', function () {
+                            state.editingDraft = editTextarea.value;
+                        });
+                        editTextarea.addEventListener('keydown', function (ev) {
+                            if (ev.key === 'Escape') {
+                                ev.preventDefault();
+                                cancelEditMessage();
+                                renderTicketDetail();
+                            }
+                        });
+                        editBox.appendChild(editTextarea);
 
-                        const attName = document.createElement('span');
-                        attName.className = 'hc-cs-msg-attachment-name';
-                        attName.textContent = msg.attachment.name || msg.attachment.path;
-                        attMeta.appendChild(attName);
+                        const editActions = document.createElement('div');
+                        editActions.className = 'hc-cs-msg-edit-actions';
 
-                        const sizeLabel = formatBytes(msg.attachment.size);
-                        if (sizeLabel || msg.attachment.mime) {
-                            const attSub = document.createElement('span');
-                            attSub.className = 'hc-cs-msg-attachment-size';
-                            attSub.textContent = [msg.attachment.mime || 'Lampiran', sizeLabel].filter(Boolean).join(' • ');
-                            attMeta.appendChild(attSub);
+                        const cancelEditBtn = document.createElement('button');
+                        cancelEditBtn.type = 'button';
+                        cancelEditBtn.className = 'hc-cs-btn hc-cs-btn-ghost hc-cs-btn-sm';
+                        cancelEditBtn.textContent = 'Batal';
+                        cancelEditBtn.addEventListener('click', function () {
+                            cancelEditMessage();
+                            renderTicketDetail();
+                        });
+                        editActions.appendChild(cancelEditBtn);
+
+                        const saveEditBtn = document.createElement('button');
+                        saveEditBtn.type = 'button';
+                        saveEditBtn.className = 'hc-cs-btn hc-cs-btn-primary hc-cs-btn-sm';
+                        saveEditBtn.textContent = state.isSavingEdit ? 'Menyimpan...' : 'Simpan';
+                        saveEditBtn.disabled = state.isSavingEdit;
+                        saveEditBtn.addEventListener('click', function () {
+                            saveEditMessage(msg, editTextarea.value);
+                        });
+                        editActions.appendChild(saveEditBtn);
+
+                        editBox.appendChild(editActions);
+                        bubble.appendChild(editBox);
+                    } else {
+                        if (msg.message) {
+                            const textP = document.createElement('p');
+                            textP.className = 'hc-cs-msg-text';
+                            if (window.HelpCenterLinkRenderer && typeof window.HelpCenterLinkRenderer.renderMessageText === 'function') {
+                                window.HelpCenterLinkRenderer.renderMessageText(textP, msg.message, {
+                                    context: 'cs',
+                                    internalUrls: Object.values(endpoints || {}),
+                                });
+                            } else {
+                                textP.textContent = msg.message;
+                            }
+                            bubble.appendChild(textP);
                         }
 
-                        attBox.appendChild(attMeta);
-                        bubble.appendChild(attBox);
+                        if (msg.attachment && (msg.attachment.name || msg.attachment.path || msg.attachment.url)) {
+                            const isImageAtt = msg.attachment.url
+                                && (!msg.attachment.mime || String(msg.attachment.mime).indexOf('image/') === 0);
+                            if (isImageAtt && window.HelpCenterMedia && typeof window.HelpCenterMedia.createPhotoBubbleElement === 'function') {
+                                const photoEl = window.HelpCenterMedia.createPhotoBubbleElement(msg.attachment);
+                                if (photoEl) {
+                                    bubble.appendChild(photoEl);
+                                }
+                            } else {
+                                const attBox = document.createElement('div');
+                                attBox.className = 'hc-cs-msg-attachment';
+
+                                const attMeta = document.createElement('div');
+                                attMeta.className = 'hc-cs-msg-attachment-meta';
+
+                                const attName = document.createElement('span');
+                                attName.className = 'hc-cs-msg-attachment-name';
+                                attName.textContent = msg.attachment.name || msg.attachment.path;
+                                attMeta.appendChild(attName);
+
+                                const sizeLabel = formatBytes(msg.attachment.size);
+                                if (sizeLabel || msg.attachment.mime) {
+                                    const attSub = document.createElement('span');
+                                    attSub.className = 'hc-cs-msg-attachment-size';
+                                    attSub.textContent = [msg.attachment.mime || 'Lampiran', sizeLabel].filter(Boolean).join(' • ');
+                                    attMeta.appendChild(attSub);
+                                }
+
+                                attBox.appendChild(attMeta);
+                                bubble.appendChild(attBox);
+                            }
+                        }
                     }
 
-                    row.appendChild(bubble);
+                    bubbleWrap.appendChild(bubble);
+
+                    if (
+                        !msg.is_deleted
+                        && !isReadOnly
+                        && (msg.can_edit || msg.can_delete)
+                        && !isEditingThisMsg
+                        && window.HelpCenterMedia
+                        && typeof window.HelpCenterMedia.createMessageActionControls === 'function'
+                    ) {
+                        const actionsEl = window.HelpCenterMedia.createMessageActionControls(msg, {
+                            onEdit: startEditMessage,
+                            onDelete: handleCsDeleteMessage,
+                        });
+                        if (actionsEl) {
+                            bubbleWrap.appendChild(actionsEl);
+                        }
+                    }
+
+                    row.appendChild(bubbleWrap);
 
                     const meta = document.createElement('div');
                     meta.className = 'hc-cs-msg-meta';
@@ -974,6 +1245,16 @@
                     sourceTag.className = 'hc-cs-source-tag';
                     sourceTag.textContent = SOURCE_LABELS[msg.source] || msg.source || 'WebPKL';
                     meta.appendChild(sourceTag);
+
+                    if (msg.is_edited && !msg.is_deleted) {
+                        const editedTag = document.createElement('span');
+                        editedTag.className = 'hc-msg-edited-tag';
+                        editedTag.textContent = 'Diedit';
+                        if (msg.edited_at) {
+                            editedTag.title = 'Diedit pada ' + formatDateTime(msg.edited_at);
+                        }
+                        meta.appendChild(editedTag);
+                    }
 
                     if (msg.sender_type !== 'system' && msg.delivery_status) {
                         const statusTag = document.createElement('span');
@@ -1081,13 +1362,14 @@
 
     async function handleReplySubmit(event) {
         event.preventDefault();
-        if (!state.selectedTicketId || state.isSubmittingReply) {
+        if (!state.selectedTicketId || state.isSubmittingReply || state.isCompressingPhoto) {
             return;
         }
 
         const text = els.replyInput ? els.replyInput.value.trim() : '';
-        if (text === '') {
-            showFeedback('Isi balasan wajib diisi.', 'error');
+        const hasPhoto = Boolean(state.pendingPhoto && state.pendingPhoto.file);
+        if (text === '' && !hasPhoto) {
+            showFeedback('Tulis balasan atau pilih foto terlebih dahulu.', 'error');
             return;
         }
 
@@ -1096,11 +1378,23 @@
 
         try {
             const url = replaceUrlParam(endpoints.ticket_message_template, '__TICKET_ID__', state.selectedTicketId);
-            const payload = await requestJson(url, {
-                method: 'POST',
-                body: JSON.stringify({ message: text }),
-            });
-            els.replyInput.value = '';
+            let requestOpts;
+            if (hasPhoto) {
+                const formData = new FormData();
+                formData.append('photo', state.pendingPhoto.file, state.pendingPhoto.fileName || 'foto.jpg');
+                if (text !== '') {
+                    formData.append('message', text);
+                }
+                requestOpts = { method: 'POST', body: formData };
+            } else {
+                requestOpts = { method: 'POST', body: JSON.stringify({ message: text }) };
+            }
+
+            const payload = await requestJson(url, requestOpts);
+            if (els.replyInput) {
+                els.replyInput.value = '';
+            }
+            clearPendingPhoto();
             syncComposerUi();
             state.forceNextScrollToBottom = true;
             showFeedback(payload.message || 'Balasan berhasil dikirim.', 'success');
@@ -1851,6 +2145,24 @@
 
     if (els.replyForm) {
         els.replyForm.addEventListener('submit', handleReplySubmit);
+    }
+
+    if (els.photoBtn && els.photoInput) {
+        els.photoBtn.addEventListener('click', function () {
+            if (!state.isSubmittingReply && !state.isCompressingPhoto) {
+                els.photoInput.click();
+            }
+        });
+        els.photoInput.addEventListener('change', function () {
+            const file = els.photoInput.files && els.photoInput.files[0];
+            if (file) {
+                handleCsPhotoSelected(file);
+            }
+        });
+    }
+
+    if (els.photoClearBtn) {
+        els.photoClearBtn.addEventListener('click', clearPendingPhoto);
     }
 
     if (els.replyInput) {

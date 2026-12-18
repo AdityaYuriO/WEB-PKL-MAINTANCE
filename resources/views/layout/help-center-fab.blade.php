@@ -5,7 +5,7 @@
     $hcFabAriaLabel = $hcFabAriaLabel ?? ($hcFabIsPublic ? 'Buka Pusat Bantuan WebPKL' : 'Buka Help Center Siswa');
 
     $hcFabUnreadCount = 0;
-    if ($hcFabShowBadge) {
+    if ($hcFabShowBadge && ! $hcFabIsPublic) {
         $hcFabUnreadCount = (int) ($navbarHelpUnreadSummary['unread_messages_count'] ?? 0);
         if ($hcFabUnreadCount === 0 && !isset($navbarHelpUnreadSummary) && auth()->check() && auth()->user()->role === 'siswa') {
             try {
@@ -24,13 +24,11 @@
        class="hc-fab-link"
        aria-label="{{ $hcFabAriaLabel }}"
        title="Pusat Bantuan">
-        @if ($hcFabShowBadge)
-            <span id="hc-fab-unread-badge"
-                  class="hc-fab-unread-badge{{ $hcFabUnreadCount > 0 ? '' : ' hc-fab-badge-hidden' }}"
-                  data-hc-unread-badge="student"
-                  aria-hidden="true">{{ $hcFabBadgeText }}</span>
-            <span class="visually-hidden" data-hc-unread-sr="student">{{ $hcFabUnreadCount > 0 ? " ({$hcFabBadgeText} pesan baru belum dibaca)" : '' }}</span>
-        @endif
+        <span id="hc-fab-unread-badge"
+              class="hc-fab-unread-badge{{ $hcFabUnreadCount > 0 ? '' : ' hc-fab-badge-hidden' }}"
+              data-hc-unread-badge="{{ $hcFabIsPublic ? 'public' : 'student' }}"
+              aria-hidden="true">{{ $hcFabBadgeText }}</span>
+        <span class="visually-hidden" data-hc-unread-sr="{{ $hcFabIsPublic ? 'public' : 'student' }}">{{ $hcFabUnreadCount > 0 ? " ({$hcFabBadgeText} pesan baru belum dibaca)" : '' }}</span>
         <span class="hc-fab-icon" aria-hidden="true">
             {{-- Ilustrasi 3D Customer Support / Help Center berlapis --}}
             <svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" fill="none">
@@ -131,5 +129,89 @@
         setTimeout(syncRateHubSafeOffset, 2500);
     });
     window.addEventListener('resize', syncRateHubSafeOffset, { passive: true });
+    @if ($hcFabIsPublic)
+
+    var publicTicketsUrl = @json(route('public.help-center.tickets.index'));
+    var badgeEl = document.getElementById('hc-fab-unread-badge');
+    var srEl = fabRoot.querySelector('[data-hc-unread-sr="public"]');
+    var publicPollTimer = null;
+
+    function readStoredPublicRefs() {
+        try {
+            var raw = window.localStorage.getItem('webpkl_hc_anon_v1');
+            if (!raw) {
+                return null;
+            }
+            var parsed = JSON.parse(raw);
+            if (!parsed || typeof parsed !== 'object') {
+                return null;
+            }
+            var sid = typeof parsed.anonymous_session_id === 'string' ? parsed.anonymous_session_id : '';
+            var tickets = Array.isArray(parsed.tickets) ? parsed.tickets : [];
+            if (!/^[A-Za-z0-9\-_]{16,64}$/.test(sid) || tickets.length === 0) {
+                return null;
+            }
+            var pairs = [];
+            for (var i = 0; i < tickets.length && pairs.length < 50; i++) {
+                var item = tickets[i];
+                if (item && Number.isInteger(Number(item.id)) && Number(item.id) > 0 && typeof item.token === 'string' && /^[a-f0-9]{64}$/i.test(item.token)) {
+                    pairs.push(Number(item.id) + ':' + item.token.toLowerCase());
+                }
+            }
+            if (pairs.length === 0) {
+                return null;
+            }
+            return { sessionId: sid, ticketsHeader: pairs.join(',') };
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function syncPublicUnreadBadge() {
+        var refs = readStoredPublicRefs();
+        if (!refs || !badgeEl || document.hidden) {
+            return;
+        }
+        fetch(publicTicketsUrl + '?limit=50', {
+            method: 'GET',
+            headers: {
+                Accept: 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+                'X-Help-Anonymous-Session': refs.sessionId,
+                'X-Help-Anonymous-Tickets': refs.ticketsHeader,
+            },
+        })
+            .then(function (res) {
+                return res.ok ? res.json() : null;
+            })
+            .then(function (payload) {
+                if (!payload || !payload.meta) {
+                    return;
+                }
+                var count = Number(payload.meta.unread_messages_count || 0);
+                var text = count > 9 ? '9+' : (count > 0 ? String(count) : '');
+                badgeEl.textContent = text;
+                badgeEl.classList.toggle('hc-fab-badge-hidden', count <= 0);
+                if (srEl) {
+                    srEl.textContent = count > 0 ? ' (' + text + ' pesan baru belum dibaca)' : '';
+                }
+            })
+            .catch(function () {});
+    }
+
+    if (readStoredPublicRefs()) {
+        syncPublicUnreadBadge();
+        publicPollTimer = window.setInterval(function () {
+            if (!document.hidden && readStoredPublicRefs()) {
+                syncPublicUnreadBadge();
+            }
+        }, 10000);
+        document.addEventListener('visibilitychange', function () {
+            if (!document.hidden) {
+                syncPublicUnreadBadge();
+            }
+        });
+    }
+    @endif
 })();
 </script>

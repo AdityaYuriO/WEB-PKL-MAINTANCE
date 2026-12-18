@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Concerns\InteractsWithHelpTickets;
+use App\Models\HelpMessage;
 use App\Models\HelpTicket;
 use App\Models\User;
+use App\Services\HelpCenter\HelpMediaService;
 use App\Services\HelpCenter\HelpTicketService;
 use App\Services\HelpCenter\HelpWebNotificationService;
 use Illuminate\Http\JsonResponse;
@@ -13,6 +15,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use InvalidArgumentException;
 use RuntimeException;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class HelpTicketController extends Controller
 {
@@ -158,7 +161,15 @@ class HelpTicketController extends Controller
         }
 
         $notificationService->markTicketReadForStudent($user, $ticket);
-        $messages = $this->loadFormattedMessages($ticket);
+        $messages = $this->loadFormattedMessages(
+            $ticket,
+            fn (HelpMessage $msg): string => $this->buildMediaRoutePath($request, 'siswa.help-center.messages.media', ['messageId' => $msg->id]),
+            [
+                'actor_type' => 'student',
+                'user_id' => (int) $user->id,
+                'ticket_closed' => $ticket->status === 'closed',
+            ]
+        );
 
         $ticket->setAttribute('messages_count', $messages->count());
         $ticketSummary = $this->formatTicketSummary($ticket);
@@ -180,10 +191,14 @@ class HelpTicketController extends Controller
     }
 
     /**
-     * Mengirim pesan baru dari siswa ke tiket miliknya selama tiket belum closed.
+     * Mengirim pesan baru (teks dan/atau foto) dari siswa ke tiket miliknya selama tiket belum closed.
      */
-    public function storeMessage(Request $request, int $id, HelpTicketService $ticketService): JsonResponse
-    {
+    public function storeMessage(
+        Request $request,
+        int $id,
+        HelpTicketService $ticketService,
+        HelpMediaService $mediaService
+    ): JsonResponse {
         $user = $request->user();
         if (! $user instanceof User) {
             return $this->unauthenticatedResponse();
@@ -214,9 +229,27 @@ class HelpTicketController extends Controller
         }
 
         $validated = $validator->validated();
+        $uploadedPhoto = null;
+
+        if ($request->hasFile('photo')) {
+            try {
+                $uploadedPhoto = $mediaService->storeUploadedPhoto($request->file('photo'));
+            } catch (InvalidArgumentException $exception) {
+                return response()->json([
+                    'ok' => false,
+                    'message' => $exception->getMessage(),
+                    'data' => null,
+                ], 422);
+            }
+        }
 
         try {
-            $result = $ticketService->addStudentMessage($user, $ticket, $validated['message']);
+            $result = $ticketService->addStudentMessage(
+                $user,
+                $ticket,
+                (string) ($validated['message'] ?? ''),
+                $uploadedPhoto
+            );
         } catch (InvalidArgumentException $exception) {
             return response()->json([
                 'ok' => false,
@@ -242,8 +275,100 @@ class HelpTicketController extends Controller
             'message' => 'Pesan berhasil dikirim.',
             'data' => [
                 'ticket' => $this->formatTicketSummary($result['ticket']),
-                'message' => $this->formatTicketMessage($result['message']),
+                'message' => $this->formatTicketMessage(
+                    $result['message'],
+                    $this->buildMediaRoutePath($request, 'siswa.help-center.messages.media', ['messageId' => $result['message']->id]),
+                    [
+                        'actor_type' => 'student',
+                        'user_id' => (int) $user->id,
+                        'ticket_closed' => $result['ticket']->status === 'closed',
+                    ]
+                ),
             ],
         ], 201);
+    }
+
+    /**
+     * Menghapus pesan milik siswa itu sendiri pada tiket aktif miliknya.
+     */
+    public function destroyMessage(Request $request, int $id, int $messageId, HelpTicketService $ticketService): JsonResponse
+    {
+        $user = $request->user();
+        if (! $user instanceof User) {
+            return $this->unauthenticatedResponse();
+        }
+
+        if ($id < 1 || $messageId < 1) {
+            return $this->invalidTicketIdResponse();
+        }
+
+        $ticket = HelpTicket::query()->find($id);
+        if (! $ticket) {
+            return $this->ticketNotFoundResponse();
+        }
+
+        if (Gate::forUser($user)->denies('sendMessage', $ticket)) {
+            return $this->forbiddenResponse('Anda tidak memiliki izin untuk mengelola pesan pada tiket ini.');
+        }
+
+        try {
+            $result = $ticketService->deleteMessageByActor('student', $user, $ticket, $messageId);
+        } catch (RuntimeException $exception) {
+            $statusCode = in_array($exception->getCode(), [403, 404, 422], true)
+                ? $exception->getCode()
+                : 422;
+
+            return response()->json([
+                'ok' => false,
+                'message' => $exception->getMessage(),
+                'data' => null,
+            ], $statusCode);
+        }
+
+        $result['ticket']->loadCount('messages');
+
+        return response()->json([
+            'ok' => true,
+            'message' => 'Pesan telah dihapus.',
+            'data' => [
+                'ticket' => $this->formatTicketSummary($result['ticket']),
+                'message' => $this->formatTicketMessage(
+                    $result['message'],
+                    null,
+                    [
+                        'actor_type' => 'student',
+                        'user_id' => (int) $user->id,
+                        'ticket_closed' => $result['ticket']->status === 'closed',
+                    ]
+                ),
+            ],
+        ], 200);
+    }
+
+    /**
+     * Menyajikan foto lampiran pesan secara aman hanya kepada siswa pemilik tiket.
+     */
+    public function showMedia(Request $request, int $messageId, HelpMediaService $mediaService): BinaryFileResponse
+    {
+        $user = $request->user();
+        if (! $user instanceof User) {
+            abort(401, 'Silakan login terlebih dahulu.');
+        }
+
+        if ($messageId < 1) {
+            abort(404);
+        }
+
+        $message = HelpMessage::query()->find($messageId);
+        if (! $message) {
+            abort(404);
+        }
+
+        $ticket = HelpTicket::query()->find($message->ticket_id);
+        if (! $ticket || Gate::forUser($user)->denies('view', $ticket)) {
+            abort(403, 'Anda tidak memiliki izin untuk mengakses media tiket ini.');
+        }
+
+        return $mediaService->streamPhotoResponse($message);
     }
 }

@@ -175,6 +175,49 @@ class TelegramBotService
     }
 
     /**
+     * Mengirim foto beserta caption melalui Telegram Bot API (`sendPhoto`).
+     *
+     * @param  array<string, mixed>  $options
+     * @return array{
+     *     ok: bool,
+     *     status: int|null,
+     *     error_code: int|null,
+     *     description: string|null,
+     *     message_id: int|null,
+     *     result: mixed
+     * }
+     */
+    public function sendPhoto(string|int $chatId, string $localFilePath, string $caption = '', array $options = []): array
+    {
+        $normalizedChatId = trim((string) $chatId);
+        if ($normalizedChatId === '') {
+            throw new InvalidArgumentException('Chat ID tujuan Telegram wajib diisi.');
+        }
+
+        if (! is_file($localFilePath) || ! is_readable($localFilePath)) {
+            throw new InvalidArgumentException('Berkas foto tidak ditemukan atau tidak dapat dibaca.');
+        }
+
+        $safeFileName = basename($localFilePath);
+        $fields = array_filter([
+            'chat_id' => $normalizedChatId,
+            'caption' => trim($caption) !== '' ? mb_substr(trim($caption), 0, 1024) : null,
+            'parse_mode' => $options['parse_mode'] ?? null,
+            'reply_to_message_id' => $options['reply_to_message_id'] ?? null,
+            'disable_notification' => $options['disable_notification'] ?? null,
+        ], static fn (mixed $value): bool => $value !== null);
+
+        return $this->executeTelegramRequest('sendPhoto', function ($http, string $endpoint) use ($localFilePath, $safeFileName, $fields) {
+            $contents = @file_get_contents($localFilePath);
+            if (! is_string($contents) || $contents === '') {
+                throw new InvalidArgumentException('Isi berkas foto kosong atau gagal dibaca.');
+            }
+
+            return $http->attach('photo', $contents, $safeFileName)->post($endpoint, $fields);
+        });
+    }
+
+    /**
      * Mendaftarkan webhook Telegram menggunakan URL HTTPS dan secret_token dari konfigurasi.
      *
      * @param  array<string, mixed>  $options
@@ -266,6 +309,25 @@ class TelegramBotService
      */
     private function postTelegramApi(string $method, array $payload = []): array
     {
+        return $this->executeTelegramRequest(
+            $method,
+            static fn ($http, string $endpoint) => $http->asJson()->post($endpoint, $payload)
+        );
+    }
+
+    /**
+     * @param  callable(\Illuminate\Http\Client\PendingRequest, string): Response  $sender
+     * @return array{
+     *     ok: bool,
+     *     status: int|null,
+     *     error_code: int|null,
+     *     description: string|null,
+     *     message_id: int|null,
+     *     result: mixed
+     * }
+     */
+    private function executeTelegramRequest(string $method, callable $sender): array
+    {
         $this->validateConfiguration();
 
         $token = $this->getValidatedTokenOrNull();
@@ -275,11 +337,11 @@ class TelegramBotService
         $endpoint = "{$baseUrl}/bot{$token}/{$method}";
 
         try {
-            $response = Http::timeout($timeout)
+            $http = Http::timeout($timeout)
                 ->connectTimeout($connectTimeout)
-                ->acceptJson()
-                ->asJson()
-                ->post($endpoint, $payload);
+                ->acceptJson();
+
+            $response = $sender($http, $endpoint);
 
             return $this->formatResponse($response, $method, $token);
         } catch (ConnectionException $exception) {

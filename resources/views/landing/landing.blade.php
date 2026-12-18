@@ -135,6 +135,24 @@
             transition: none !important;
         }
 
+        @media (max-width: 767.98px) {
+            .hero-headline-rotator {
+                justify-items: center;
+                text-align: center;
+            }
+            .hero-headline-stage-secondary {
+                align-items: center;
+                width: 100%;
+            }
+            .hero-phrase-rotator {
+                justify-items: center;
+            }
+            .hero-rotator-item {
+                width: 100%;
+                text-align: center;
+            }
+        }
+
         @media (prefers-reduced-motion: reduce) {
             *, *::before, *::after {
                 animation-duration: 0.01ms !important;
@@ -212,7 +230,7 @@
                 <!-- Left Copy -->
                 <div class="lg:col-span-6">
 
-                    <h1 id="heroHeadlineRotator" class="hero-headline-rotator text-3xl sm:text-4xl lg:text-[2.625rem] xl:text-5xl font-bold text-slate-900 leading-tight tracking-tight mb-4">
+                    <h1 id="heroHeadlineRotator" class="hero-headline-rotator text-center md:text-left text-[1.875rem] leading-[1.2] sm:text-4xl sm:leading-tight lg:text-[2.625rem] xl:text-5xl font-bold text-slate-900 tracking-tight max-w-lg mx-auto md:max-w-none md:mx-0 mb-4">
                         <span class="hero-rotator-item is-active" data-headline-stage="opening" aria-hidden="false">
                             SMK Bisa <span class="text-primary-600">SMK Hebat!</span>
                         </span>
@@ -225,23 +243,23 @@
                         </span>
                     </h1>
 
-                    <p class="text-base text-slate-600 leading-relaxed max-w-xl">
+                    <p class="text-center md:text-left text-[0.9375rem] sm:text-base text-slate-600 leading-[1.7] md:leading-relaxed max-w-md sm:max-w-lg md:max-w-xl mx-auto md:mx-0">
                         Platform manajemen Praktik Kerja Lapangan (PKL) yang dirancang khusus untuk SMK Negeri 1 Kawali. Mempermudah siswa, guru, dan industri dalam satu genggaman.
                     </p>
 
                     <!-- Stats Row -->
-                    <div id="heroStatsRow" class="grid grid-cols-3 gap-3 sm:gap-6 mt-7 sm:mt-8 pt-6 border-t border-slate-200">
+                    <div id="heroStatsRow" class="grid grid-cols-3 gap-3 sm:gap-6 mt-7 sm:mt-8 pt-6 border-t border-slate-200 text-center md:text-left">
                         <div>
                             <div class="text-xl sm:text-2xl font-bold text-slate-900 tabular-nums" data-count-up data-count-target="{{ (int) ($totalSiswaAktif ?? 0) }}">{{ number_format($totalSiswaAktif ?? 0, 0, ',', '.') }}</div>
-                            <div class="text-xs sm:text-sm text-slate-500 mt-0.5">Siswa Aktif</div>
+                            <div class="text-xs sm:text-sm text-slate-500 mt-0.5 leading-snug">Siswa Aktif</div>
                         </div>
                         <div>
                             <div class="text-xl sm:text-2xl font-bold text-slate-900 tabular-nums" data-count-up data-count-target="{{ (int) ($totalMitraAktif ?? 0) }}">{{ number_format($totalMitraAktif ?? 0, 0, ',', '.') }}</div>
-                            <div class="text-xs sm:text-sm text-slate-500 mt-0.5">Mitra Industri</div>
+                            <div class="text-xs sm:text-sm text-slate-500 mt-0.5 leading-snug">Mitra Industri</div>
                         </div>
                         <div>
                             <div class="text-xl sm:text-2xl font-bold text-slate-900 tabular-nums" data-count-up data-count-target="100" data-count-suffix="%">100%</div>
-                            <div class="text-xs sm:text-sm text-slate-500 mt-0.5">Tingkat Penempatan</div>
+                            <div class="text-xs sm:text-sm text-slate-500 mt-0.5 leading-snug">Tingkat Penempatan</div>
                         </div>
                     </div>
                 </div>
@@ -262,9 +280,6 @@
                                     <div class="text-xs sm:text-sm font-semibold text-slate-900 truncate">SMK Negeri 1 Kawali</div>
                                 </div>
                             </div>
-                            <a href="/login" class="flex-shrink-0 text-xs font-semibold text-primary-600 hover:text-blue-700 whitespace-nowrap">
-                                Portal &rarr;
-                            </a>
                         </div>
                     </div>
                 </div>

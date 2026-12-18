@@ -8,6 +8,7 @@ use App\Models\HelpTicket;
 use App\Models\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use InvalidArgumentException;
 use RuntimeException;
 
@@ -46,12 +47,16 @@ class HelpTicketService
 
     private readonly HelpWebNotificationService $webNotifier;
 
+    private readonly HelpMediaService $mediaService;
+
     public function __construct(
         private readonly HelpTicketAssignmentService $assignmentService,
         private readonly HelpTelegramNotificationService $telegramNotifier,
-        ?HelpWebNotificationService $webNotifier = null
+        ?HelpWebNotificationService $webNotifier = null,
+        ?HelpMediaService $mediaService = null
     ) {
         $this->webNotifier = $webNotifier ?? app(HelpWebNotificationService::class);
+        $this->mediaService = $mediaService ?? app(HelpMediaService::class);
     }
 
     /**
@@ -155,72 +160,93 @@ class HelpTicketService
     /**
      * Menambahkan pesan baru dari siswa pada tiket miliknya, memperbarui last_message_at dan status.
      *
+     * @param  array<string, mixed>|null  $uploadedPhoto
      * @return array{ticket: HelpTicket, message: HelpMessage}
      *
      * @throws RuntimeException Jika tiket sudah ditutup atau tidak ditemukan.
      */
-    public function addStudentMessage(User $student, HelpTicket $ticket, string $messageBody): array
+    public function addStudentMessage(User $student, HelpTicket $ticket, string $messageBody, ?array $uploadedPhoto = null): array
     {
-        return $this->addIncomingMessage($student, $student->name, $ticket, $messageBody);
+        return $this->addIncomingMessage($student, $student->name, $ticket, $messageBody, $uploadedPhoto);
     }
 
     /**
      * Menambahkan pesan lanjutan pada tiket anonim (student_id = null) dengan nama pengirim "Anonim".
      *
+     * @param  array<string, mixed>|null  $uploadedPhoto
      * @return array{ticket: HelpTicket, message: HelpMessage}
      */
-    public function addAnonymousMessage(HelpTicket $ticket, string $messageBody): array
+    public function addAnonymousMessage(HelpTicket $ticket, string $messageBody, ?array $uploadedPhoto = null): array
     {
-        return $this->addIncomingMessage(null, 'Anonim', $ticket, $messageBody);
+        return $this->addIncomingMessage(null, 'Anonim', $ticket, $messageBody, $uploadedPhoto);
     }
 
     /**
+     * @param  array<string, mixed>|null  $uploadedPhoto
      * @return array{ticket: HelpTicket, message: HelpMessage}
      */
-    private function addIncomingMessage(?User $student, string $senderName, HelpTicket $ticket, string $messageBody): array
-    {
+    private function addIncomingMessage(
+        ?User $student,
+        string $senderName,
+        HelpTicket $ticket,
+        string $messageBody,
+        ?array $uploadedPhoto = null
+    ): array {
         $cleanMessage = trim($messageBody);
-        if ($cleanMessage === '') {
-            throw new InvalidArgumentException('Isi pesan tidak boleh kosong.');
+        if ($cleanMessage === '' && $uploadedPhoto === null) {
+            throw new InvalidArgumentException('Tulis pesan teks atau lampirkan foto sebelum mengirim.');
         }
 
-        $result = DB::transaction(function () use ($student, $senderName, $ticket, $cleanMessage): array {
-            $lockedTicket = HelpTicket::query()
-                ->whereKey($ticket->id)
-                ->lockForUpdate()
-                ->first();
+        try {
+            $result = DB::transaction(function () use ($student, $senderName, $ticket, $cleanMessage, $uploadedPhoto): array {
+                $lockedTicket = HelpTicket::query()
+                    ->whereKey($ticket->id)
+                    ->lockForUpdate()
+                    ->first();
 
-            if (! $lockedTicket) {
-                throw new RuntimeException('Tiket konsultasi tidak ditemukan.', 404);
-            }
+                if (! $lockedTicket) {
+                    throw new RuntimeException('Tiket konsultasi tidak ditemukan.', 404);
+                }
 
-            if ($student !== null) {
-                if ((int) $lockedTicket->student_id !== (int) $student->id || $student->role !== 'siswa') {
+                if ($student !== null) {
+                    if ((int) $lockedTicket->student_id !== (int) $student->id || $student->role !== 'siswa') {
+                        throw new RuntimeException('Anda tidak berhak mengirim pesan ke tiket ini.', 403);
+                    }
+                } elseif ($lockedTicket->student_id !== null) {
                     throw new RuntimeException('Anda tidak berhak mengirim pesan ke tiket ini.', 403);
                 }
-            } elseif ($lockedTicket->student_id !== null) {
-                throw new RuntimeException('Anda tidak berhak mengirim pesan ke tiket ini.', 403);
-            }
 
-            if ($lockedTicket->status === 'closed') {
-                throw new RuntimeException('Tiket yang sudah ditutup tidak dapat menerima pesan baru.', 422);
-            }
+                if ($lockedTicket->status === 'closed') {
+                    throw new RuntimeException('Tiket yang sudah ditutup tidak dapat menerima pesan baru.', 422);
+                }
 
-            $now = now();
-            $previousCsId = $lockedTicket->assigned_cs_id !== null ? (int) $lockedTicket->assigned_cs_id : null;
+                $now = now();
+                $previousCsId = $lockedTicket->assigned_cs_id !== null ? (int) $lockedTicket->assigned_cs_id : null;
 
-            $message = HelpMessage::create([
-                'ticket_id' => $lockedTicket->id,
-                'sender_type' => 'student',
-                'sender_user_id' => $student?->id,
-                'sender_cs_id' => null,
-                'sender_name' => $senderName,
-                'source' => 'web',
-                'message' => $cleanMessage,
-                'message_type' => 'text',
-                'delivery_status' => 'sent',
-                'sent_at' => $now,
-            ]);
+                $messagePayload = [
+                    'ticket_id' => $lockedTicket->id,
+                    'sender_type' => 'student',
+                    'sender_user_id' => $student?->id,
+                    'sender_cs_id' => null,
+                    'sender_name' => $senderName,
+                    'source' => 'web',
+                    'message' => $cleanMessage !== '' ? $cleanMessage : null,
+                    'message_type' => $uploadedPhoto !== null ? 'image' : 'text',
+                    'delivery_status' => 'sent',
+                    'sent_at' => $now,
+                ];
+
+                if ($uploadedPhoto !== null) {
+                    $messagePayload['attachment_path'] = $uploadedPhoto['path'];
+                    $messagePayload['attachment_name'] = $uploadedPhoto['name'];
+                    $messagePayload['attachment_mime'] = $uploadedPhoto['mime'];
+                    $messagePayload['attachment_size'] = $uploadedPhoto['size'];
+                    if (Schema::hasColumn('help_messages', 'attachment_expires_at')) {
+                        $messagePayload['attachment_expires_at'] = $uploadedPhoto['expires_at'];
+                    }
+                }
+
+                $message = HelpMessage::create($messagePayload);
 
             $updates = [
                 'status' => $this->resolveNextStatusForStudentReply($lockedTicket),
@@ -261,7 +287,13 @@ class HelpTicketService
                 'was_reassigned' => $wasReassigned,
                 'previous_cs_id' => $previousCsId,
             ];
-        });
+            });
+        } catch (\Throwable $exception) {
+            if ($uploadedPhoto !== null && isset($uploadedPhoto['path'])) {
+                $this->mediaService->deleteStoredFile((string) $uploadedPhoto['path']);
+            }
+            throw $exception;
+        }
 
         $readWatermark = max(0, $result['message']->id - 1);
         if ($student !== null) {
@@ -294,61 +326,81 @@ class HelpTicketService
     }
 
     /**
-     * Mengirim balasan teks dari CS melalui WebPKL untuk tiket yang ditugaskan kepadanya.
+     * Mengirim balasan teks atau foto dari CS melalui WebPKL untuk tiket yang ditugaskan kepadanya.
      *
+     * @param  array<string, mixed>|null  $uploadedPhoto
      * @return array{ticket: HelpTicket, message: HelpMessage, cs_agent: HelpCsAgent}
      */
-    public function addCsMessage(User $csUser, HelpTicket $ticket, string $messageBody): array
+    public function addCsMessage(User $csUser, HelpTicket $ticket, string $messageBody, ?array $uploadedPhoto = null): array
     {
         $cleanMessage = trim($messageBody);
-        if ($cleanMessage === '') {
-            throw new InvalidArgumentException('Isi balasan CS tidak boleh kosong.');
+        if ($cleanMessage === '' && $uploadedPhoto === null) {
+            throw new InvalidArgumentException('Tulis balasan teks atau lampirkan foto sebelum mengirim.');
         }
 
-        $result = DB::transaction(function () use ($csUser, $ticket, $cleanMessage): array {
-            ['cs_agent' => $csAgent, 'ticket' => $lockedTicket] = $this->lockAssignedTicketForCs($csUser, $ticket->id);
+        try {
+            $result = DB::transaction(function () use ($csUser, $ticket, $cleanMessage, $uploadedPhoto): array {
+                ['cs_agent' => $csAgent, 'ticket' => $lockedTicket] = $this->lockAssignedTicketForCs($csUser, $ticket->id);
 
-            if ($lockedTicket->status === 'closed') {
-                throw new RuntimeException(
-                    'Tiket yang sudah ditutup tidak dapat menerima pesan baru. Buka kembali tiket terlebih dahulu.',
-                    422
-                );
+                if ($lockedTicket->status === 'closed') {
+                    throw new RuntimeException(
+                        'Tiket yang sudah ditutup tidak dapat menerima pesan baru. Buka kembali tiket terlebih dahulu.',
+                        422
+                    );
+                }
+
+                $now = now();
+
+                $messagePayload = [
+                    'ticket_id' => $lockedTicket->id,
+                    'sender_type' => 'cs',
+                    'sender_user_id' => $csUser->id,
+                    'sender_cs_id' => $csAgent->id,
+                    'sender_name' => $csAgent->name,
+                    'source' => 'web',
+                    'message' => $cleanMessage !== '' ? $cleanMessage : null,
+                    'message_type' => $uploadedPhoto !== null ? 'image' : 'text',
+                    'delivery_status' => 'sent',
+                    'sent_at' => $now,
+                ];
+
+                if ($uploadedPhoto !== null) {
+                    $messagePayload['attachment_path'] = $uploadedPhoto['path'];
+                    $messagePayload['attachment_name'] = $uploadedPhoto['name'];
+                    $messagePayload['attachment_mime'] = $uploadedPhoto['mime'];
+                    $messagePayload['attachment_size'] = $uploadedPhoto['size'];
+                    if (Schema::hasColumn('help_messages', 'attachment_expires_at')) {
+                        $messagePayload['attachment_expires_at'] = $uploadedPhoto['expires_at'];
+                    }
+                }
+
+                $message = HelpMessage::create($messagePayload);
+
+                $updates = [
+                    'status' => 'waiting_student',
+                    'last_message_at' => $now,
+                ];
+
+                if ($lockedTicket->status === 'resolved') {
+                    $updates['resolved_at'] = null;
+                    $updates['closed_at'] = null;
+                }
+
+                $lockedTicket->update($updates);
+                $csAgent->update(['last_active_at' => $now]);
+
+                return [
+                    'ticket' => $lockedTicket->fresh(['student:id,name,nip,email', 'assignedCs:id,name,availability_status']),
+                    'message' => $message,
+                    'cs_agent' => $csAgent->fresh(),
+                ];
+            });
+        } catch (\Throwable $exception) {
+            if ($uploadedPhoto !== null && isset($uploadedPhoto['path'])) {
+                $this->mediaService->deleteStoredFile((string) $uploadedPhoto['path']);
             }
-
-            $now = now();
-
-            $message = HelpMessage::create([
-                'ticket_id' => $lockedTicket->id,
-                'sender_type' => 'cs',
-                'sender_user_id' => $csUser->id,
-                'sender_cs_id' => $csAgent->id,
-                'sender_name' => $csAgent->name,
-                'source' => 'web',
-                'message' => $cleanMessage,
-                'message_type' => 'text',
-                'delivery_status' => 'sent',
-                'sent_at' => $now,
-            ]);
-
-            $updates = [
-                'status' => 'waiting_student',
-                'last_message_at' => $now,
-            ];
-
-            if ($lockedTicket->status === 'resolved') {
-                $updates['resolved_at'] = null;
-                $updates['closed_at'] = null;
-            }
-
-            $lockedTicket->update($updates);
-            $csAgent->update(['last_active_at' => $now]);
-
-            return [
-                'ticket' => $lockedTicket->fresh(['student:id,name,nip,email', 'assignedCs:id,name,availability_status']),
-                'message' => $message,
-                'cs_agent' => $csAgent->fresh(),
-            ];
-        });
+            throw $exception;
+        }
 
         $this->webNotifier->markTicketReadForAssignedCs(
             $csUser,
@@ -359,6 +411,192 @@ class HelpTicketService
         $this->webNotifier->notifyCsMessage($result['ticket'], $result['message'], $result['cs_agent']);
 
         return $result;
+    }
+
+    /**
+     * Mengedit teks pesan CS yang sudah dikirim pada tiket tanggung jawab agen tersebut.
+     *
+     * @return array{ticket: HelpTicket, message: HelpMessage}
+     */
+    public function editCsMessage(User $csUser, HelpTicket $ticket, int $messageId, string $newBody): array
+    {
+        $cleanBody = trim($newBody);
+        if ($cleanBody === '') {
+            throw new InvalidArgumentException('Isi pesan edit tidak boleh kosong.');
+        }
+
+        return DB::transaction(function () use ($csUser, $ticket, $messageId, $cleanBody): array {
+            ['cs_agent' => $csAgent, 'ticket' => $lockedTicket] = $this->lockAssignedTicketForCs($csUser, $ticket->id);
+
+            if ($lockedTicket->status === 'closed') {
+                throw new RuntimeException('Tiket berstatus closed tidak mengizinkan pengeditan pesan.', 422);
+            }
+
+            $message = HelpMessage::query()
+                ->where('ticket_id', $lockedTicket->id)
+                ->whereKey($messageId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $message) {
+                throw new RuntimeException('Pesan tidak ditemukan pada tiket ini.', 404);
+            }
+
+            if ($message->sender_type !== 'cs' || $message->sender_cs_id === null || (int) $message->sender_cs_id !== (int) $csAgent->id) {
+                throw new RuntimeException('Agent CS hanya dapat mengedit pesan miliknya sendiri.', 403);
+            }
+
+            if ($message->deleted_at !== null) {
+                throw new RuntimeException('Pesan yang sudah dihapus tidak dapat diedit.', 422);
+            }
+
+            $updates = [
+                'message' => $cleanBody,
+            ];
+            if (Schema::hasColumn('help_messages', 'edited_at')) {
+                $updates['edited_at'] = now();
+            }
+
+            $message->update($updates);
+            $csAgent->update(['last_active_at' => now()]);
+
+            return [
+                'ticket' => $lockedTicket->fresh([
+                    'student:id,name,nip,email',
+                    'assignedCs:id,name,availability_status',
+                    'latestMessage',
+                ]),
+                'message' => $message->fresh(['senderUser:id,name', 'senderCs:id,name']),
+            ];
+        });
+    }
+
+    /**
+     * Menghapus / membatalkan pesan milik pengirim itu sendiri (siswa, anonymous, atau agent CS) dengan otorisasi ketat backend.
+     *
+     * @return array{ticket: HelpTicket, message: HelpMessage}
+     */
+    public function deleteMessageByActor(string $actorType, ?User $actorUser, HelpTicket $ticket, int $messageId): array
+    {
+        if (! in_array($actorType, ['student', 'anonymous', 'cs'], true)) {
+            throw new InvalidArgumentException('Jenis pelaku penghapusan pesan tidak valid.');
+        }
+
+        $outcome = DB::transaction(function () use ($actorType, $actorUser, $ticket, $messageId): array {
+            $csAgent = null;
+
+            if ($actorType === 'cs') {
+                if (! $actorUser instanceof User) {
+                    throw new RuntimeException('Silakan login terlebih dahulu.', 401);
+                }
+                ['cs_agent' => $csAgent, 'ticket' => $lockedTicket] = $this->lockAssignedTicketForCs($actorUser, $ticket->id);
+            } else {
+                $lockedTicket = HelpTicket::query()
+                    ->whereKey($ticket->id)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $lockedTicket) {
+                    throw new RuntimeException('Tiket konsultasi tidak ditemukan.', 404);
+                }
+
+                if ($actorType === 'student') {
+                    if (! $actorUser instanceof User || $actorUser->role !== 'siswa' || (int) $lockedTicket->student_id !== (int) $actorUser->id) {
+                        throw new RuntimeException('Anda tidak berhak mengelola pesan pada tiket ini.', 403);
+                    }
+                } elseif ($lockedTicket->student_id !== null) {
+                    throw new RuntimeException('Anda tidak berhak mengelola pesan pada tiket ini.', 403);
+                }
+            }
+
+            if ($lockedTicket->status === 'closed') {
+                throw new RuntimeException('Tiket yang sudah ditutup tidak dapat menghapus atau membatalkan pesan.', 422);
+            }
+
+            $message = HelpMessage::query()
+                ->where('ticket_id', $lockedTicket->id)
+                ->whereKey($messageId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $message) {
+                throw new RuntimeException('Pesan tidak ditemukan pada tiket ini.', 404);
+            }
+
+            $isOwner = match ($actorType) {
+                'cs' => $message->sender_type === 'cs'
+                    && $csAgent !== null
+                    && $message->sender_cs_id !== null
+                    && (int) $message->sender_cs_id === (int) $csAgent->id,
+                'student' => $message->sender_type === 'student'
+                    && $actorUser !== null
+                    && $message->sender_user_id !== null
+                    && (int) $message->sender_user_id === (int) $actorUser->id,
+                'anonymous' => $message->sender_type === 'student'
+                    && $message->sender_user_id === null,
+            };
+
+            if (! $isOwner) {
+                throw new RuntimeException('Anda hanya diperbolehkan menghapus pesan milik Anda sendiri.', 403);
+            }
+
+            if ($message->deleted_at !== null) {
+                return [
+                    'ticket' => $lockedTicket->fresh([
+                        'student:id,name,nip,email',
+                        'assignedCs:id,name,availability_status',
+                        'latestMessage',
+                    ]),
+                    'message' => $message->fresh(['senderUser:id,name', 'senderCs:id,name']),
+                    'old_attachment' => null,
+                ];
+            }
+
+            $oldAttachment = $message->attachment_path;
+            $now = now();
+
+            $updates = [
+                'message' => null,
+                'message_type' => 'text',
+                'attachment_path' => null,
+                'attachment_name' => null,
+                'attachment_mime' => null,
+                'attachment_size' => null,
+                'read_at' => $message->read_at ?? $now,
+            ];
+
+            if (Schema::hasColumn('help_messages', 'attachment_expires_at')) {
+                $updates['attachment_expires_at'] = null;
+            }
+            if (Schema::hasColumn('help_messages', 'deleted_at')) {
+                $updates['deleted_at'] = $now;
+            }
+
+            $message->update($updates);
+
+            if ($csAgent !== null) {
+                $csAgent->update(['last_active_at' => $now]);
+            }
+
+            return [
+                'ticket' => $lockedTicket->fresh([
+                    'student:id,name,nip,email',
+                    'assignedCs:id,name,availability_status',
+                    'latestMessage',
+                ]),
+                'message' => $message->fresh(['senderUser:id,name', 'senderCs:id,name']),
+                'old_attachment' => $oldAttachment,
+            ];
+        });
+
+        if (filled($outcome['old_attachment'] ?? null)) {
+            $this->mediaService->deleteStoredFile((string) $outcome['old_attachment']);
+        }
+
+        return [
+            'ticket' => $outcome['ticket'],
+            'message' => $outcome['message'],
+        ];
     }
 
     /**

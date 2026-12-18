@@ -4,9 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Http\Controllers\Concerns\InteractsWithHelpTickets;
 use App\Models\HelpCsAgent;
+use App\Models\HelpMessage;
 use App\Models\HelpTicket;
 use App\Models\User;
 use App\Services\HelpCenter\HelpCsAgentManagementService;
+use App\Services\HelpCenter\HelpMediaService;
 use App\Services\HelpCenter\HelpTicketService;
 use App\Services\HelpCenter\HelpWebNotificationService;
 use Illuminate\Http\JsonResponse;
@@ -16,6 +18,7 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use InvalidArgumentException;
 use RuntimeException;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class HelpHubinAgentController extends Controller
 {
@@ -474,7 +477,18 @@ class HelpHubinAgentController extends Controller
             $notificationService->markMonitoringNotificationsReadForHubin($user, $ticket);
         }
 
-        $messages = $this->loadFormattedMessages($ticket);
+        $messages = $this->loadFormattedMessages(
+            $ticket,
+            fn (HelpMessage $msg): string => $this->buildMediaRoutePath($request, 'hubin.help-center.messages.media', ['messageId' => $msg->id]),
+            $canManage ? [
+                'actor_type' => 'cs',
+                'cs_agent_id' => $ownAgent?->id,
+                'ticket_closed' => $ticket->status === 'closed',
+            ] : [
+                'actor_type' => 'hubin_readonly',
+                'ticket_closed' => true,
+            ]
+        );
         $ticket->setAttribute('messages_count', $messages->count());
         $ticketSummary = $this->formatTicketSummary($ticket);
         $ticketSummary['unread_messages_count'] = 0;
@@ -500,6 +514,28 @@ class HelpHubinAgentController extends Controller
                 'unread_summary' => $unreadSummary,
             ],
         ], 200);
+    }
+
+    /**
+     * Menyajikan foto lampiran pesan secara aman untuk pemantauan Hubin aktif.
+     */
+    public function showMedia(Request $request, int $messageId, HelpMediaService $mediaService): BinaryFileResponse
+    {
+        $user = $request->user();
+        if (! $user instanceof User || Gate::forUser($user)->denies('viewCrossAgentTickets', HelpTicket::class)) {
+            abort(403, 'Hanya akun Hubin aktif yang berhak mengakses media pemantauan Help Center.');
+        }
+
+        if ($messageId < 1) {
+            abort(404);
+        }
+
+        $message = HelpMessage::query()->find($messageId);
+        if (! $message) {
+            abort(404);
+        }
+
+        return $mediaService->streamPhotoResponse($message);
     }
 
     private function guardHubinManagement(Request $request, string $ability): ?JsonResponse

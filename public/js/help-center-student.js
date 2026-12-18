@@ -15,6 +15,9 @@
     }
 
     const endpoints = config.endpoints || {};
+    const isPublicMode = Boolean(config.isPublic);
+    const ANON_STORAGE_KEY = 'webpkl_hc_anon_v1';
+    const MAX_ANON_STORED_TICKETS = 50;
     const csrfMeta = document.querySelector('meta[name="csrf-token"]');
     const csrfToken = csrfMeta ? csrfMeta.getAttribute('content') || '' : '';
 
@@ -64,6 +67,8 @@
         renderedChatFingerprint: '',
         renderedMessageCount: 0,
         forceNextScrollToBottom: false,
+        pendingPhoto: null,
+        isCompressingPhoto: false,
         isSubmittingTicket: false,
         isSubmittingReply: false,
         isPollingInFlight: false,
@@ -80,6 +85,7 @@
         navBackBtn: document.getElementById('hc-stu-nav-back'),
         topbarTitle: document.getElementById('hc-stu-topbar-title'),
         feedback: document.getElementById('hc-stu-feedback'),
+        anonClearBtn: document.getElementById('hc-stu-anon-clear-btn'),
         historyToggleBtn: document.getElementById('hc-stu-history-toggle'),
         headerTicketCount: document.getElementById('hc-stu-header-ticket-count'),
         openFaqBtn: document.getElementById('hc-stu-open-faq-btn'),
@@ -134,6 +140,13 @@
         chatThread: document.getElementById('hc-stu-chat-thread'),
         newMsgBtn: document.getElementById('hc-stu-new-msg-btn'),
         chatComposerWrap: document.getElementById('hc-stu-composer-wrap'),
+        photoPreviewBar: document.getElementById('hc-stu-photo-preview-bar'),
+        photoPreviewImg: document.getElementById('hc-stu-photo-preview-img'),
+        photoPreviewName: document.getElementById('hc-stu-photo-preview-name'),
+        photoPreviewMeta: document.getElementById('hc-stu-photo-preview-meta'),
+        photoClearBtn: document.getElementById('hc-stu-photo-clear-btn'),
+        photoInput: document.getElementById('hc-stu-photo-input'),
+        photoBtn: document.getElementById('hc-stu-photo-btn'),
         chatReplyForm: document.getElementById('hc-stu-reply-form'),
         chatReplyInput: document.getElementById('hc-stu-reply-input'),
         replyError: document.getElementById('hc-stu-reply-error'),
@@ -315,6 +328,9 @@
         if (els.activeCount) {
             els.activeCount.textContent = String(activeCount);
         }
+        if (els.anonClearBtn) {
+            els.anonClearBtn.classList.toggle('hc-stu-hidden', !isPublicMode || state.tickets.length === 0);
+        }
     }
 
     function syncHomeActiveAndFaqVisibility() {
@@ -331,7 +347,77 @@
         }
     }
 
+    function clearPendingPhoto() {
+        if (state.pendingPhoto && state.pendingPhoto.previewUrl) {
+            try {
+                URL.revokeObjectURL(state.pendingPhoto.previewUrl);
+            } catch (e) {
+                // abaikan
+            }
+        }
+        state.pendingPhoto = null;
+        if (els.photoInput) {
+            els.photoInput.value = '';
+        }
+        if (els.photoPreviewImg) {
+            els.photoPreviewImg.removeAttribute('src');
+        }
+        if (els.photoPreviewName) {
+            els.photoPreviewName.textContent = '-';
+        }
+        if (els.photoPreviewMeta) {
+            els.photoPreviewMeta.textContent = '-';
+        }
+        if (els.photoPreviewBar) {
+            els.photoPreviewBar.classList.add('hc-stu-hidden');
+        }
+    }
+
+    async function handleStudentPhotoSelected(file) {
+        if (!file) {
+            return;
+        }
+        if (!window.HelpCenterMedia || typeof window.HelpCenterMedia.validateAndCompressPhoto !== 'function') {
+            setFieldError(els.replyError, 'Fitur unggah foto belum siap. Muat ulang halaman.');
+            return;
+        }
+
+        setFieldError(els.replyError, '');
+        state.isCompressingPhoto = true;
+        if (els.photoBtn) els.photoBtn.disabled = true;
+
+        try {
+            const prepared = await window.HelpCenterMedia.validateAndCompressPhoto(file);
+            clearPendingPhoto();
+            state.pendingPhoto = prepared;
+
+            if (els.photoPreviewImg) {
+                els.photoPreviewImg.src = prepared.previewUrl;
+            }
+            if (els.photoPreviewName) {
+                els.photoPreviewName.textContent = prepared.fileName;
+            }
+            if (els.photoPreviewMeta) {
+                const origLabel = window.HelpCenterMedia.formatBytes(prepared.originalSize);
+                const compLabel = window.HelpCenterMedia.formatBytes(prepared.compressedSize);
+                els.photoPreviewMeta.textContent = (origLabel && compLabel && prepared.compressedSize < prepared.originalSize)
+                    ? ('Dikompres: ' + origLabel + ' -> ' + compLabel)
+                    : (compLabel || 'Siap dikirim');
+            }
+            if (els.photoPreviewBar) {
+                els.photoPreviewBar.classList.remove('hc-stu-hidden');
+            }
+        } catch (err) {
+            clearPendingPhoto();
+            setFieldError(els.replyError, (err && err.message) ? err.message : 'Gagal memproses foto.');
+        } finally {
+            state.isCompressingPhoto = false;
+            if (els.photoBtn) els.photoBtn.disabled = false;
+        }
+    }
+
     function handleChatBack() {
+        clearPendingPhoto();
         state.selectedDetail = null;
         state.renderedChatFingerprint = '';
         state.renderedMessageCount = 0;
@@ -430,6 +516,152 @@
         window.location.assign(fallbackUrl);
     }
 
+    function readAnonStore() {
+        if (!isPublicMode) {
+            return { anonymous_session_id: '', tickets: [] };
+        }
+        try {
+            const raw = window.localStorage.getItem(ANON_STORAGE_KEY);
+            if (!raw) {
+                return { anonymous_session_id: '', tickets: [] };
+            }
+            const parsed = JSON.parse(raw);
+            if (!parsed || typeof parsed !== 'object') {
+                return { anonymous_session_id: '', tickets: [] };
+            }
+            const sessionId = typeof parsed.anonymous_session_id === 'string'
+                && /^[A-Za-z0-9\-_]{16,64}$/.test(parsed.anonymous_session_id)
+                ? parsed.anonymous_session_id
+                : '';
+            const rawTickets = Array.isArray(parsed.tickets) ? parsed.tickets : [];
+            const seen = new Set();
+            const tickets = [];
+            rawTickets.forEach(function (item) {
+                if (!item || typeof item !== 'object') {
+                    return;
+                }
+                const id = Number(item.id);
+                const token = typeof item.token === 'string' ? item.token.trim().toLowerCase() : '';
+                if (!Number.isInteger(id) || id < 1 || !/^[a-f0-9]{64}$/.test(token) || seen.has(id)) {
+                    return;
+                }
+                seen.add(id);
+                tickets.push({ id: id, token: token });
+            });
+            return {
+                anonymous_session_id: sessionId,
+                tickets: tickets.slice(-MAX_ANON_STORED_TICKETS),
+            };
+        } catch (e) {
+            return { anonymous_session_id: '', tickets: [] };
+        }
+    }
+
+    function writeAnonStore(store) {
+        if (!isPublicMode) {
+            return;
+        }
+        try {
+            window.localStorage.setItem(ANON_STORAGE_KEY, JSON.stringify({
+                anonymous_session_id: store.anonymous_session_id || '',
+                tickets: (store.tickets || []).slice(-MAX_ANON_STORED_TICKETS),
+            }));
+        } catch (e) {
+            // Ignore quota/private-mode storage failure silently
+        }
+    }
+
+    function generateClientAnonSessionId() {
+        if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+            return window.crypto.randomUUID();
+        }
+        if (window.crypto && typeof window.crypto.getRandomValues === 'function') {
+            const bytes = new Uint8Array(16);
+            window.crypto.getRandomValues(bytes);
+            return Array.from(bytes, function (b) {
+                return b.toString(16).padStart(2, '0');
+            }).join('');
+        }
+        return 'anon_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 14);
+    }
+
+    function ensureAnonSessionId() {
+        const store = readAnonStore();
+        if (store.anonymous_session_id) {
+            return store.anonymous_session_id;
+        }
+        store.anonymous_session_id = generateClientAnonSessionId();
+        writeAnonStore(store);
+        return store.anonymous_session_id;
+    }
+
+    function saveAnonTicketRef(ticketId, accessToken, sessionIdOverride) {
+        if (!isPublicMode || !ticketId || !/^[a-f0-9]{64}$/i.test(String(accessToken || ''))) {
+            return;
+        }
+        const idNum = Number(ticketId);
+        const token = String(accessToken).trim().toLowerCase();
+        const store = readAnonStore();
+        const sid = sessionIdOverride && /^[A-Za-z0-9\-_]{16,64}$/.test(sessionIdOverride)
+            ? sessionIdOverride
+            : (store.anonymous_session_id || ensureAnonSessionId());
+        const remaining = store.tickets.filter(function (entry) {
+            return entry.id !== idNum;
+        });
+        remaining.push({ id: idNum, token: token });
+        writeAnonStore({
+            anonymous_session_id: sid,
+            tickets: remaining.slice(-MAX_ANON_STORED_TICKETS),
+        });
+    }
+
+    function removeAnonTicketRef(ticketId) {
+        if (!isPublicMode) {
+            return;
+        }
+        const idNum = Number(ticketId);
+        const store = readAnonStore();
+        const remaining = store.tickets.filter(function (entry) {
+            return entry.id !== idNum;
+        });
+        writeAnonStore({
+            anonymous_session_id: store.anonymous_session_id,
+            tickets: remaining,
+        });
+    }
+
+    function buildAnonTicketTokenMap(store) {
+        const map = {};
+        (store.tickets || []).forEach(function (entry) {
+            map[entry.id] = entry.token;
+        });
+        return map;
+    }
+
+    function appendAnonymousAuthHeaders(url, headers) {
+        if (!isPublicMode) {
+            return;
+        }
+        const store = readAnonStore();
+        if (store.anonymous_session_id) {
+            headers['X-Help-Anonymous-Session'] = store.anonymous_session_id;
+        }
+        const urlStr = String(url || '');
+        if (endpoints.tickets_index && urlStr.indexOf(endpoints.tickets_index) === 0 && store.tickets.length > 0) {
+            headers['X-Help-Anonymous-Tickets'] = store.tickets.map(function (entry) {
+                return entry.id + ':' + entry.token;
+            }).join(',');
+        }
+        const matchTicket = urlStr.match(/\/tickets\/(\d+)(?:\/messages(?:\/\d+)?)?(?:\?|$)/);
+        if (matchTicket) {
+            const tid = Number(matchTicket[1]);
+            const tokenMap = buildAnonTicketTokenMap(store);
+            if (tokenMap[tid]) {
+                headers['X-Help-Anonymous-Token'] = tokenMap[tid];
+            }
+        }
+    }
+
     async function requestJson(url, options) {
         const opts = Object.assign({}, options || {});
         const headers = Object.assign(
@@ -440,9 +672,11 @@
             opts.headers || {}
         );
 
+        appendAnonymousAuthHeaders(url, headers);
+
         if (opts.method && opts.method !== 'GET') {
             headers['X-CSRF-TOKEN'] = csrfToken;
-            if (!headers['Content-Type']) {
+            if (!headers['Content-Type'] && !(opts.body instanceof FormData)) {
                 headers['Content-Type'] = 'application/json';
             }
         }
@@ -563,6 +797,7 @@
     }
 
     function closeSupportPanel() {
+        clearPendingPhoto();
         state.isSupportOpen = false;
         state.isSupportPanelInView = false;
         state.renderedChatFingerprint = '';
@@ -987,11 +1222,18 @@
         const lastMsg = ticket.last_message || state.ticketLastMessageCache[ticket.id] || null;
         const snippet = document.createElement('div');
         snippet.className = 'hc-stu-ticket-snippet';
-        if (lastMsg && lastMsg.message) {
+        if (lastMsg && lastMsg.is_deleted) {
+            snippet.textContent = 'Pesan telah dihapus';
+        } else if (lastMsg && lastMsg.message) {
             const prefix = lastMsg.sender_type === 'cs'
                 ? ((lastMsg.sender_name || 'CS') + ': ')
                 : (lastMsg.sender_type === 'system' ? 'Sistem: ' : 'Anda: ');
             snippet.textContent = prefix + lastMsg.message;
+        } else if (lastMsg && lastMsg.attachment) {
+            const prefixAtt = lastMsg.sender_type === 'cs'
+                ? ((lastMsg.sender_name || 'CS') + ': ')
+                : (lastMsg.sender_type === 'system' ? 'Sistem: ' : 'Anda: ');
+            snippet.textContent = prefixAtt + 'Mengirim foto';
         } else if (ticket.assigned_cs && ticket.assigned_cs.name) {
             snippet.textContent = 'Ditangani oleh ' + ticket.assigned_cs.name;
         } else {
@@ -1123,6 +1365,13 @@
 
             const payload = await requestJson(endpoints.tickets_index + '?' + params.toString(), { method: 'GET' });
             state.tickets = Array.isArray(payload.data) ? payload.data : [];
+            if (isPublicMode && state.tickets.length > 0) {
+                state.tickets.forEach(function (item) {
+                    if (item && item.id && item.access_token) {
+                        saveAnonTicketRef(item.id, item.access_token);
+                    }
+                });
+            }
             state.hasActiveTicketsHint = getActiveTickets().length > 0;
 
             updateTicketCountBadges();
@@ -1230,7 +1479,15 @@
 
     function buildChatFingerprint(ticket, messages) {
         const msgSig = messages.map(function (m) {
-            return [m.id, m.delivery_status || '', m.read_at || '', (m.message || '').length].join(':');
+            return [
+                m.id,
+                m.delivery_status || '',
+                m.read_at || '',
+                m.message || '',
+                m.is_edited ? '1' : '0',
+                m.is_deleted ? '1' : '0',
+                m.attachment ? (m.attachment.url || '') : '',
+            ].join(':');
         }).join('|');
         return [
             ticket.id,
@@ -1308,23 +1565,62 @@
                     return;
                 }
 
+                const bubbleWrap = document.createElement('div');
+                bubbleWrap.className = 'hc-stu-bubble-group';
+
                 const bubble = document.createElement('div');
-                bubble.className = 'hc-stu-msg-bubble';
+                bubble.className = 'hc-stu-msg-bubble' + (msg.is_deleted ? ' is-deleted' : '');
 
-                const textContent = String(msg.message || '');
-                if (textContent !== '') {
-                    const textP = document.createElement('p');
-                    textP.className = 'hc-stu-msg-text';
-                    textP.textContent = textContent;
-                    bubble.appendChild(textP);
+                if (msg.is_deleted) {
+                    const deletedNote = document.createElement('p');
+                    deletedNote.className = 'hc-msg-deleted-note';
+                    deletedNote.textContent = 'Pesan telah dihapus';
+                    bubble.appendChild(deletedNote);
+                } else {
+                    const textContent = String(msg.message || '');
+                    if (textContent !== '') {
+                        const textP = document.createElement('p');
+                        textP.className = 'hc-stu-msg-text';
+                        if (window.HelpCenterLinkRenderer && typeof window.HelpCenterLinkRenderer.renderMessageText === 'function') {
+                            window.HelpCenterLinkRenderer.renderMessageText(textP, textContent, {
+                                context: 'student',
+                                internalUrls: Object.values(endpoints || {}),
+                            });
+                        } else {
+                            textP.textContent = textContent;
+                        }
+                        bubble.appendChild(textP);
+                    }
+
+                    if (msg.attachment) {
+                        const isImageAtt = msg.attachment.url
+                            && (!msg.attachment.mime || String(msg.attachment.mime).indexOf('image/') === 0);
+                        const attachmentEl = isImageAtt && window.HelpCenterMedia && typeof window.HelpCenterMedia.createPhotoBubbleElement === 'function'
+                            ? window.HelpCenterMedia.createPhotoBubbleElement(msg.attachment)
+                            : renderAttachmentNode(msg.attachment);
+                        if (attachmentEl) {
+                            bubble.appendChild(attachmentEl);
+                        }
+                    }
                 }
 
-                const attachmentEl = renderAttachmentNode(msg.attachment);
-                if (attachmentEl) {
-                    bubble.appendChild(attachmentEl);
+                bubbleWrap.appendChild(bubble);
+
+                if (
+                    !msg.is_deleted
+                    && msg.can_delete
+                    && window.HelpCenterMedia
+                    && typeof window.HelpCenterMedia.createMessageActionControls === 'function'
+                ) {
+                    const actionsEl = window.HelpCenterMedia.createMessageActionControls(msg, {
+                        onDelete: handleStudentDeleteMessage,
+                    });
+                    if (actionsEl) {
+                        bubbleWrap.appendChild(actionsEl);
+                    }
                 }
 
-                row.appendChild(bubble);
+                row.appendChild(bubbleWrap);
 
                 const meta = document.createElement('div');
                 meta.className = 'hc-stu-msg-meta';
@@ -1338,6 +1634,16 @@
                     const selfName = document.createElement('span');
                     selfName.textContent = 'Anda';
                     meta.appendChild(selfName);
+                }
+
+                if (msg.is_edited && !msg.is_deleted) {
+                    const editedSpan = document.createElement('span');
+                    editedSpan.className = 'hc-msg-edited-tag';
+                    editedSpan.textContent = 'Diedit';
+                    if (msg.edited_at) {
+                        editedSpan.title = 'Diedit pada ' + formatDateTime(msg.edited_at);
+                    }
+                    meta.appendChild(editedSpan);
                 }
 
                 const timeText = formatBubbleTime(msg.sent_at || msg.created_at);
@@ -1412,6 +1718,7 @@
 
         if (!isBackgroundPoll) {
             if (ticketSwitched || !state.selectedDetail) {
+                clearPendingPhoto();
                 state.selectedDetail = null;
                 state.renderedChatFingerprint = '';
                 state.renderedMessageCount = 0;
@@ -1478,6 +1785,10 @@
             }
         } catch (err) {
             if (!isBackgroundPoll) {
+                if (isPublicMode && (err.status === 403 || err.status === 404)) {
+                    removeAnonTicketRef(ticketId);
+                    await loadTickets(false, { silent: true });
+                }
                 showPanelFeedback(err.message || 'Gagal membuka detail percakapan tiket.', 'error');
                 state.selectedDetail = null;
                 state.renderedChatFingerprint = '';
@@ -1629,8 +1940,10 @@
         if (els.createSubmitLabel) els.createSubmitLabel.textContent = 'Mengirim...';
 
         try {
+            const anonSessionId = isPublicMode ? ensureAnonSessionId() : '';
             const payload = await requestJson(endpoints.tickets_store, {
                 method: 'POST',
+                headers: anonSessionId ? { 'X-Help-Anonymous-Session': anonSessionId } : {},
                 body: JSON.stringify({
                     category: category,
                     subject: subject,
@@ -1647,6 +1960,11 @@
             showPanelFeedback(payload.message || 'Tiket berhasil dibuat.', 'success');
 
             const newTicket = payload.data && payload.data.ticket ? payload.data.ticket : null;
+            const accessToken = payload.data && payload.data.access_token ? payload.data.access_token : '';
+            const returnedSessionId = payload.meta && payload.meta.anonymous_session_id ? payload.meta.anonymous_session_id : anonSessionId;
+            if (isPublicMode && newTicket && accessToken) {
+                saveAnonTicketRef(newTicket.id, accessToken, returnedSessionId);
+            }
             if (newTicket) {
                 state.tickets = [newTicket].concat(state.tickets.filter(function (t) {
                     return t.id !== newTicket.id;
@@ -1667,9 +1985,31 @@
         }
     }
 
+    async function handleStudentDeleteMessage(msg) {
+        if (!msg || !msg.id || !state.selectedTicketId || !endpoints.ticket_message_delete_template) {
+            return;
+        }
+        if (!window.confirm('Hapus pesan ini? Pesan yang dihapus tidak dapat dikembalikan.')) {
+            return;
+        }
+
+        setFieldError(els.replyError, '');
+        try {
+            let url = replaceTemplateId(endpoints.ticket_message_delete_template, '__TICKET_ID__', state.selectedTicketId);
+            url = replaceTemplateId(url, '__MESSAGE_ID__', msg.id);
+            await requestJson(url, { method: 'DELETE' });
+            await Promise.all([
+                openTicketChat(state.selectedTicketId, false),
+                loadTickets(true, { silent: true }),
+            ]);
+        } catch (err) {
+            setFieldError(els.replyError, (err && err.message) ? err.message : 'Gagal menghapus pesan.');
+        }
+    }
+
     async function handleStudentReplySubmit(event) {
         event.preventDefault();
-        if (!state.selectedTicketId || state.isSubmittingReply) {
+        if (!state.selectedTicketId || state.isSubmittingReply || state.isCompressingPhoto) {
             return;
         }
 
@@ -1681,8 +2021,9 @@
         }
 
         const text = els.chatReplyInput ? els.chatReplyInput.value.trim() : '';
-        if (text === '') {
-            setFieldError(els.replyError, 'Pesan tidak boleh kosong.');
+        const hasPhoto = Boolean(state.pendingPhoto && state.pendingPhoto.file);
+        if (text === '' && !hasPhoto) {
+            setFieldError(els.replyError, 'Tulis pesan atau pilih foto terlebih dahulu.');
             return;
         }
 
@@ -1691,11 +2032,23 @@
 
         try {
             const url = replaceTemplateId(endpoints.ticket_message_template, '__TICKET_ID__', state.selectedTicketId);
-            await requestJson(url, {
-                method: 'POST',
-                body: JSON.stringify({ message: text }),
-            });
-            els.chatReplyInput.value = '';
+            let requestOpts;
+            if (hasPhoto) {
+                const formData = new FormData();
+                formData.append('photo', state.pendingPhoto.file, state.pendingPhoto.fileName || 'foto.jpg');
+                if (text !== '') {
+                    formData.append('message', text);
+                }
+                requestOpts = { method: 'POST', body: formData };
+            } else {
+                requestOpts = { method: 'POST', body: JSON.stringify({ message: text }) };
+            }
+
+            await requestJson(url, requestOpts);
+            if (els.chatReplyInput) {
+                els.chatReplyInput.value = '';
+            }
+            clearPendingPhoto();
             autoResizeReplyTextarea();
             showPanelFeedback('', 'info');
             state.forceNextScrollToBottom = true;
@@ -1725,6 +2078,34 @@
     if (els.historyToggleBtn) {
         els.historyToggleBtn.addEventListener('click', function () {
             openSupportPanel('tickets', { scroll: true });
+        });
+    }
+
+    if (els.anonClearBtn && isPublicMode) {
+        els.anonClearBtn.addEventListener('click', async function () {
+            if (!window.confirm('Hapus daftar riwayat percakapan bantuan dari browser ini?')) {
+                return;
+            }
+            try {
+                if (endpoints.session_clear) {
+                    await requestJson(endpoints.session_clear, { method: 'POST', body: '{}' });
+                }
+            } catch (e) {
+                // Tetap bersihkan storage lokal saat pengunjung memilih menghapus riwayat
+            }
+            try {
+                window.localStorage.removeItem(ANON_STORAGE_KEY);
+            } catch (e) {}
+            state.tickets = [];
+            state.selectedTicketId = null;
+            state.selectedDetail = null;
+            state.hasActiveTicketsHint = false;
+            state.renderedChatFingerprint = '';
+            state.renderedMessageCount = 0;
+            updateTicketCountBadges();
+            renderTicketList();
+            closeSupportPanel();
+            showFeedback('Riwayat percakapan pada browser ini telah dihapus.', 'info');
         });
     }
 
@@ -1904,6 +2285,27 @@
 
     if (els.chatReplyForm) {
         els.chatReplyForm.addEventListener('submit', handleStudentReplySubmit);
+    }
+
+    if (els.photoBtn && els.photoInput) {
+        els.photoBtn.addEventListener('click', function () {
+            if (!state.isSubmittingReply && !state.isCompressingPhoto) {
+                els.photoInput.click();
+            }
+        });
+        els.photoInput.addEventListener('change', function () {
+            const file = els.photoInput.files && els.photoInput.files[0];
+            if (file) {
+                handleStudentPhotoSelected(file);
+            }
+        });
+    }
+
+    if (els.photoClearBtn) {
+        els.photoClearBtn.addEventListener('click', function () {
+            clearPendingPhoto();
+            setFieldError(els.replyError, '');
+        });
     }
 
     if (els.supportPanel && 'IntersectionObserver' in window) {

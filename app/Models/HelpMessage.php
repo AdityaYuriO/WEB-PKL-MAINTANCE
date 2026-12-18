@@ -25,18 +25,24 @@ class HelpMessage extends Model
         'attachment_name',
         'attachment_mime',
         'attachment_size',
+        'attachment_expires_at',
         'telegram_chat_id',
         'telegram_message_id',
         'delivery_status',
         'sent_at',
         'read_at',
+        'edited_at',
+        'deleted_at',
     ];
 
     protected $casts = [
         'attachment_size' => 'integer',
+        'attachment_expires_at' => 'datetime',
         'telegram_message_id' => 'integer',
         'sent_at' => 'datetime',
         'read_at' => 'datetime',
+        'edited_at' => 'datetime',
+        'deleted_at' => 'datetime',
     ];
 
     /**

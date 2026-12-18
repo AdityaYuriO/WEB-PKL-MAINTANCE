@@ -490,18 +490,38 @@
                         </div>
 
                         <div id="hc-cs-composer" class="hc-cs-composer">
+                            <div id="hc-cs-photo-preview-bar" class="hc-msg-photo-preview-bar hc-cs-hidden" aria-live="polite">
+                                <img id="hc-cs-photo-preview-img" class="hc-msg-photo-preview-thumb" src="" alt="Preview foto sebelum dikirim">
+                                <div class="hc-msg-photo-preview-info">
+                                    <span id="hc-cs-photo-preview-name" class="hc-msg-photo-preview-name">-</span>
+                                    <span id="hc-cs-photo-preview-meta" class="hc-msg-photo-preview-meta">-</span>
+                                </div>
+                                <button type="button" id="hc-cs-photo-clear-btn" class="hc-msg-photo-clear-btn" aria-label="Batalkan lampiran foto" title="Hapus foto">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M18 6 6 18"/>
+                                        <path d="m6 6 12 12"/>
+                                    </svg>
+                                </button>
+                            </div>
                             <form id="hc-cs-reply-form" class="hc-cs-composer-form">
+                                <input type="file" id="hc-cs-photo-input" accept="image/jpeg,image/png,image/webp" class="hc-cs-hidden" aria-label="Pilih foto JPEG, PNG, atau WebP">
                                 <textarea
                                     id="hc-cs-reply-input"
                                     class="hc-cs-textarea hc-cs-composer-input"
                                     rows="2"
                                     maxlength="4000"
                                     placeholder="Tulis balasan untuk siswa melalui WebPKL..."
-                                    required
                                 ></textarea>
                                 <div class="hc-cs-composer-footer">
                                     <div class="hc-cs-composer-meta">
-                                        <span>Balasan tersimpan pada riwayat chat siswa.</span>
+                                        <button type="button" id="hc-cs-photo-btn" class="hc-cs-btn hc-cs-btn-ghost hc-cs-btn-sm hc-cs-photo-attach-btn" aria-label="Lampirkan foto" title="Lampirkan foto (JPEG, PNG, WebP)">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                <rect width="18" height="18" x="3" y="3" rx="2" ry="2"/>
+                                                <circle cx="9" cy="9" r="2"/>
+                                                <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>
+                                            </svg>
+                                            <span>Foto</span>
+                                        </button>
                                         <span id="hc-cs-reply-charcount" class="hc-cs-char-count">0 / 4000</span>
                                     </div>
                                     <button type="submit" id="hc-cs-reply-submit" class="hc-cs-btn hc-cs-btn-primary hc-cs-btn-sm" aria-label="Kirim Balasan">
@@ -646,6 +666,8 @@
 
 @push('scripts')
 @if ($isRegisteredCs || $canManageAgents)
+<script src="{{ asset('js/help-center-link-renderer.js') }}?v={{ filemtime(public_path('js/help-center-link-renderer.js')) }}"></script>
+<script src="{{ asset('js/help-center-media.js') }}?v={{ filemtime(public_path('js/help-center-media.js')) }}"></script>
 <script src="{{ asset('js/help-center-cs.js') }}?v={{ filemtime(public_path('js/help-center-cs.js')) }}"></script>
 @endif
 @endpush

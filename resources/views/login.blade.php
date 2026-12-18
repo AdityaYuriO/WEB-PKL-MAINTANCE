@@ -430,6 +430,20 @@
                 <p>Masuk ke akun Anda untuk lanjut.</p>
             </div>
 
+            @if (session('session_expired_alert'))
+                <div class="alert-custom" id="session-expired-alert" role="alert">
+                    <i class="fas fa-exclamation-triangle" style="font-size:16px;margin-top:2px;"></i>
+                    <div>{{ session('session_expired_alert') }}</div>
+                </div>
+            @endif
+
+            @if (session('success_alert'))
+                <div class="alert-custom" id="login-success-alert" role="status" style="background:#f0fdf4;border-color:#bbf7d0;color:#166534;">
+                    <i class="fas fa-check-circle" style="font-size:16px;margin-top:2px;color:#16a34a;"></i>
+                    <div>{{ session('success_alert') }}</div>
+                </div>
+            @endif
+
             @if ($errors->any())
                 <div class="alert-custom">
                     <i class="fas fa-exclamation-circle" style="font-size:16px;margin-top:1px;"></i>

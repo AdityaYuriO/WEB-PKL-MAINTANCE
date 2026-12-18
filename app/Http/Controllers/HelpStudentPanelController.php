@@ -99,6 +99,10 @@ class HelpStudentPanelController extends Controller
             'tickets_store' => route('siswa.help-center.tickets.store'),
             'ticket_show_template' => route('siswa.help-center.tickets.show', ['id' => '__TICKET_ID__']),
             'ticket_message_template' => route('siswa.help-center.tickets.messages.store', ['id' => '__TICKET_ID__']),
+            'ticket_message_delete_template' => route('siswa.help-center.tickets.messages.destroy', [
+                'id' => '__TICKET_ID__',
+                'messageId' => '__MESSAGE_ID__',
+            ]),
         ];
     }
 }

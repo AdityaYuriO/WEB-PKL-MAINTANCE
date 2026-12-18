@@ -352,6 +352,61 @@
         </div>
 
         <div class="adm-modules-grid">
+            <article class="adm-card adm-module-card is-interactive" id="adm-module-sessions">
+                <div class="adm-module-top">
+                    <div class="adm-module-icon" aria-hidden="true">
+                        <i class="bx bx-laptop"></i>
+                    </div>
+                    <div style="min-width: 0;">
+                        <h3 class="adm-module-title">Manajemen Cache &amp; Session</h3>
+                        <p class="adm-module-desc">
+                            Pantau akun pengguna yang memiliki sesi login aktif, hentikan sesi tertentu (force logout), dan bersihkan cache aplikasi secara aman.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="adm-module-footer">
+                    <div class="adm-agent-meta">
+                        <span class="adm-pill">
+                            <span class="adm-status-dot is-online" aria-hidden="true"></span>
+                            <span>Driver Sesi: {{ ucfirst((string) config('session.driver', 'file')) }}</span>
+                        </span>
+                    </div>
+
+                    <a href="{{ route('administrator.sessions.index') }}" class="adm-btn-primary">
+                        <span>Kelola Session</span>
+                        <i class="bx bx-right-arrow-alt" aria-hidden="true"></i>
+                    </a>
+                </div>
+            </article>
+
+            <article class="adm-card adm-module-card is-interactive" id="adm-module-users">
+                <div class="adm-module-top">
+                    <div class="adm-module-icon" aria-hidden="true">
+                        <i class="bx bx-user-check"></i>
+                    </div>
+                    <div style="min-width: 0;">
+                        <h3 class="adm-module-title">Manajemen User</h3>
+                        <p class="adm-module-desc">
+                            Kelola daftar akun aktif dengan pencarian dan pagination, perbarui data dasar pengguna, hapus akun non-proteksi, dan buat link reset password sekali pakai.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="adm-module-footer">
+                    <div class="adm-agent-meta">
+                        <span class="adm-pill">
+                            <span>Status: Akun Aktif</span>
+                        </span>
+                    </div>
+
+                    <a href="{{ route('administrator.users.index') }}" class="adm-btn-primary">
+                        <span>Kelola User</span>
+                        <i class="bx bx-right-arrow-alt" aria-hidden="true"></i>
+                    </a>
+                </div>
+            </article>
+
             @if ($resolvedCsAgent !== null)
                 @php
                     $availKey = (string) ($resolvedCsAgent->availability_status ?? 'offline');
@@ -397,20 +452,6 @@
                             <span>Buka Panel CS</span>
                             <i class="bx bx-right-arrow-alt" aria-hidden="true"></i>
                         </a>
-                    </div>
-                </article>
-            @else
-                <article class="adm-card adm-module-card" id="adm-module-empty-state">
-                    <div class="adm-module-top">
-                        <div class="adm-module-icon is-muted" aria-hidden="true">
-                            <i class="bx bx-lock-alt"></i>
-                        </div>
-                        <div style="min-width: 0;">
-                            <h3 class="adm-module-title">Belum Ada Menu Aktif</h3>
-                            <p class="adm-module-desc">
-                                Akses layanan Customer Service pada akun Administrator ini belum diaktifkan. Hubungi akun <strong>Hubin</strong> untuk memberikan hak akses melalui pengaturan Help Center.
-                            </p>
-                        </div>
                     </div>
                 </article>
             @endif

@@ -465,6 +465,14 @@ class HelpCsPanelController extends Controller
             'tickets_index' => route('cs.help-center.tickets.index'),
             'ticket_show_template' => route('cs.help-center.tickets.show', ['id' => '__TICKET_ID__']),
             'ticket_message_template' => route('cs.help-center.tickets.messages.store', ['id' => '__TICKET_ID__']),
+            'ticket_message_update_template' => route('cs.help-center.tickets.messages.update', [
+                'id' => '__TICKET_ID__',
+                'messageId' => '__MESSAGE_ID__',
+            ]),
+            'ticket_message_delete_template' => route('cs.help-center.tickets.messages.destroy', [
+                'id' => '__TICKET_ID__',
+                'messageId' => '__MESSAGE_ID__',
+            ]),
             'ticket_status_template' => route('cs.help-center.tickets.status.update', ['id' => '__TICKET_ID__']),
             'ticket_reopen_template' => route('cs.help-center.tickets.reopen', ['id' => '__TICKET_ID__']),
             'agent_availability' => $includeHubinFeatures

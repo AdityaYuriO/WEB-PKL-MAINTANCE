@@ -4,10 +4,12 @@ namespace App\Http\Controllers\Concerns;
 
 use App\Models\HelpMessage;
 use App\Models\HelpTicket;
+use App\Services\HelpCenter\HelpMediaService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Validator as ValidationValidator;
 
@@ -52,12 +54,38 @@ trait InteractsWithHelpTickets
 
     protected function makeTicketMessageValidator(Request $request): ValidationValidator
     {
+        $validator = Validator::make($request->all(), [
+            'message' => ['nullable', 'string', 'max:4000'],
+            'photo' => ['nullable', 'file', 'mimes:jpeg,jpg,png,webp', 'mimetypes:image/jpeg,image/png,image/webp', 'max:'.HelpMediaService::MAX_UPLOAD_KB],
+        ], [
+            'message.string' => 'Isi pesan harus berupa teks.',
+            'message.max' => 'Isi pesan maksimal 4000 karakter.',
+            'photo.file' => 'Lampiran foto tidak valid.',
+            'photo.mimes' => 'Format foto hanya mendukung JPEG, PNG, atau WebP.',
+            'photo.mimetypes' => 'Tipe MIME foto harus berupa image/jpeg, image/png, atau image/webp.',
+            'photo.max' => 'Ukuran foto maksimal 5 MB.',
+        ]);
+
+        $validator->after(function (ValidationValidator $v) use ($request): void {
+            $text = trim((string) $request->input('message', ''));
+            $hasPhoto = $request->hasFile('photo');
+
+            if ($text === '' && ! $hasPhoto) {
+                $v->errors()->add('message', 'Tulis pesan teks atau lampirkan foto sebelum mengirim.');
+            }
+        });
+
+        return $validator;
+    }
+
+    protected function makeMessageEditValidator(Request $request): ValidationValidator
+    {
         return Validator::make($request->all(), [
             'message' => ['required', 'string', 'min:1', 'max:4000'],
         ], [
-            'message.required' => 'Isi pesan wajib diisi.',
+            'message.required' => 'Isi pesan edit tidak boleh kosong.',
             'message.string' => 'Isi pesan harus berupa teks.',
-            'message.min' => 'Isi pesan tidak boleh kosong.',
+            'message.min' => 'Isi pesan edit tidak boleh kosong.',
             'message.max' => 'Isi pesan maksimal 4000 karakter.',
         ]);
     }
@@ -103,35 +131,52 @@ trait InteractsWithHelpTickets
     /**
      * Memuat seluruh pesan percakapan suatu tiket secara kronologis.
      *
+     * @param  null|callable(HelpMessage): ?string  $mediaUrlResolver
+     * @param  array<string, mixed>  $viewerContext
      * @return Collection<int, array<string, mixed>>
      */
-    protected function loadFormattedMessages(HelpTicket $ticket): Collection
-    {
+    protected function loadFormattedMessages(
+        HelpTicket $ticket,
+        ?callable $mediaUrlResolver = null,
+        array $viewerContext = []
+    ): Collection {
+        $columns = [
+            'id',
+            'ticket_id',
+            'sender_type',
+            'sender_user_id',
+            'sender_cs_id',
+            'sender_name',
+            'source',
+            'message',
+            'message_type',
+            'attachment_path',
+            'attachment_name',
+            'attachment_mime',
+            'attachment_size',
+            'delivery_status',
+            'sent_at',
+            'read_at',
+            'created_at',
+        ];
+
+        foreach (['attachment_expires_at', 'edited_at', 'deleted_at'] as $optionalCol) {
+            if (Schema::hasColumn('help_messages', $optionalCol)) {
+                $columns[] = $optionalCol;
+            }
+        }
+
         return $ticket->messages()
-            ->select([
-                'id',
-                'ticket_id',
-                'sender_type',
-                'sender_user_id',
-                'sender_cs_id',
-                'sender_name',
-                'source',
-                'message',
-                'message_type',
-                'attachment_path',
-                'attachment_name',
-                'attachment_mime',
-                'attachment_size',
-                'delivery_status',
-                'sent_at',
-                'read_at',
-                'created_at',
-            ])
+            ->select($columns)
             ->with(['senderUser:id,name', 'senderCs:id,name'])
             ->orderBy('created_at')
             ->orderBy('id')
             ->get()
-            ->map(fn (HelpMessage $message): array => $this->formatTicketMessage($message))
+            ->map(fn (HelpMessage $message): array => $this->formatTicketMessage(
+                $message,
+                $mediaUrlResolver !== null ? $mediaUrlResolver($message) : null,
+                $viewerContext
+            ))
             ->values();
     }
 
@@ -174,13 +219,19 @@ trait InteractsWithHelpTickets
 
         if ($ticket->relationLoaded('latestMessage')) {
             $latest = $ticket->latestMessage;
+            $latestDeleted = $latest !== null && $latest->deleted_at !== null;
+            $latestPreview = $latestDeleted
+                ? 'Pesan telah dihapus'
+                : (filled($latest?->message) ? $latest->message : ($latest?->message_type === 'image' ? 'Mengirim foto' : null));
+
             $summary['last_message'] = $latest ? [
                 'id' => $latest->id,
                 'sender_type' => $latest->sender_type,
                 'sender_name' => $latest->resolveSenderName(),
                 'source' => $latest->source,
-                'message' => $latest->message,
-                'message_type' => $latest->message_type,
+                'message' => $latestPreview,
+                'message_type' => $latestDeleted ? 'deleted' : $latest->message_type,
+                'is_deleted' => $latestDeleted,
                 'delivery_status' => $latest->delivery_status,
                 'sent_at' => $latest->sent_at?->toIso8601String(),
                 'created_at' => $latest->created_at?->toIso8601String(),
@@ -191,29 +242,79 @@ trait InteractsWithHelpTickets
     }
 
     /**
+     * @param  array<string, mixed>  $viewerContext
      * @return array<string, mixed>
      */
-    protected function formatTicketMessage(HelpMessage $message): array
-    {
+    protected function formatTicketMessage(
+        HelpMessage $message,
+        ?string $mediaUrl = null,
+        array $viewerContext = []
+    ): array {
+        $isDeleted = $message->deleted_at !== null;
+        $isEdited = ! $isDeleted && $message->edited_at !== null;
+        $mediaService = app(HelpMediaService::class);
+        $hasValidAttachment = ! $isDeleted
+            && $message->attachment_path !== null
+            && ! $mediaService->isExpired($message);
+
+        $actorType = (string) ($viewerContext['actor_type'] ?? '');
+        $actorUserId = isset($viewerContext['user_id']) ? (int) $viewerContext['user_id'] : null;
+        $actorCsId = isset($viewerContext['cs_agent_id']) ? (int) $viewerContext['cs_agent_id'] : null;
+        $ticketClosed = (bool) ($viewerContext['ticket_closed'] ?? false);
+
+        $canEdit = false;
+        $canDelete = false;
+
+        if (! $isDeleted && ! $ticketClosed) {
+            if ($actorType === 'cs' && $actorCsId !== null && $message->sender_type === 'cs' && (int) $message->sender_cs_id === $actorCsId) {
+                $canEdit = true;
+                $canDelete = true;
+            } elseif ($actorType === 'student' && $actorUserId !== null && $message->sender_type === 'student' && (int) $message->sender_user_id === $actorUserId) {
+                $canDelete = true;
+            } elseif ($actorType === 'anonymous' && $message->sender_type === 'student' && $message->sender_user_id === null) {
+                $canDelete = true;
+            }
+        }
+
         return [
             'id' => $message->id,
             'ticket_id' => $message->ticket_id,
             'sender_type' => $message->sender_type,
             'sender_name' => $message->resolveSenderName(),
             'source' => $message->source,
-            'message' => $message->message,
-            'message_type' => $message->message_type,
-            'attachment' => $message->attachment_path !== null ? [
+            'message' => $isDeleted ? null : $message->message,
+            'message_type' => $isDeleted ? 'deleted' : $message->message_type,
+            'attachment' => $hasValidAttachment ? [
                 'path' => $message->attachment_path,
                 'name' => $message->attachment_name,
                 'mime' => $message->attachment_mime,
                 'size' => $message->attachment_size,
+                'url' => $mediaUrl,
+                'expires_at' => $message->attachment_expires_at?->toIso8601String(),
             ] : null,
+            'is_edited' => $isEdited,
+            'edited_at' => $isDeleted ? null : $message->edited_at?->toIso8601String(),
+            'is_deleted' => $isDeleted,
+            'deleted_at' => $message->deleted_at?->toIso8601String(),
+            'can_edit' => $canEdit,
+            'can_delete' => $canDelete,
             'delivery_status' => $message->delivery_status,
             'sent_at' => $message->sent_at?->toIso8601String(),
             'read_at' => $message->read_at?->toIso8601String(),
             'created_at' => $message->created_at?->toIso8601String(),
         ];
+    }
+
+    /**
+     * Menghasilkan URL media berbasis path relatif terhadap base URL request aktif agar aman di localhost maupun proxy HTTPS.
+     *
+     * @param  array<string, mixed>  $parameters
+     */
+    protected function buildMediaRoutePath(Request $request, string $routeName, array $parameters = []): string
+    {
+        $baseUrl = rtrim($request->getBaseUrl(), '/');
+
+        return $baseUrl.route($routeName, $parameters, false);
     }
 
     protected function unauthenticatedResponse(): JsonResponse

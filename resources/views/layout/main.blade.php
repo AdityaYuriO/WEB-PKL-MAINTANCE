@@ -1207,6 +1207,24 @@ Request::routeIs('nilai-akhir.*')
                         </li>
                     @endif
 
+                    @if (auth()->check() && auth()->user()->role === 'administrator')
+                        <li class="menu-header small text-uppercase">
+                            <span class="menu-header-text">Administrasi</span>
+                        </li>
+                        <li class="menu-item {{ Request::routeIs('administrator.sessions.*') ? 'active' : '' }}">
+                            <a href="{{ route('administrator.sessions.index') }}" class="menu-link">
+                                <i class="menu-icon tf-icons bx bx-laptop"></i>
+                                <div data-i18n="Basic">Manajemen Cache &amp; Session</div>
+                            </a>
+                        </li>
+                        <li class="menu-item {{ Request::routeIs('administrator.users.*') ? 'active' : '' }}">
+                            <a href="{{ route('administrator.users.index') }}" class="menu-link">
+                                <i class="menu-icon tf-icons bx bx-user-check"></i>
+                                <div data-i18n="Basic">Manajemen User</div>
+                            </a>
+                        </li>
+                    @endif
+
                     @if (auth()->check() && !in_array(auth()->user()->role, ['hubin', 'guru', 'siswa'], true) && \App\Models\HelpCsAgent::resolveActiveWebAgent(auth()->user()) !== null)
                         @if (auth()->user()->role === 'administrator')
                             <li class="menu-header small text-uppercase">
