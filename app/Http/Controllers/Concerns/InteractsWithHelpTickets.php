@@ -266,7 +266,11 @@ trait InteractsWithHelpTickets
         $canDelete = false;
 
         if (! $isDeleted && ! $ticketClosed) {
-            if ($actorType === 'cs' && $actorCsId !== null && $message->sender_type === 'cs' && (int) $message->sender_cs_id === $actorCsId) {
+            if ($actorType === 'cs' && $actorCsId !== null && $message->sender_type === 'cs'
+                && (
+                    ($message->sender_cs_id !== null && (int) $message->sender_cs_id === $actorCsId)
+                    || ($message->sender_cs_id === null && $actorUserId !== null && (int) $message->sender_user_id === $actorUserId)
+                )) {
                 $canEdit = true;
                 $canDelete = true;
             } elseif ($actorType === 'student' && $actorUserId !== null && $message->sender_type === 'student' && (int) $message->sender_user_id === $actorUserId) {

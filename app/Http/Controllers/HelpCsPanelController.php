@@ -79,13 +79,13 @@ class HelpCsPanelController extends Controller
                 'csAgent' => null,
                 'stats' => $this->emptyStats(),
                 'telegramState' => null,
-                'panelEndpoints' => $canManageAgents ? $this->buildHubinManagementEndpoints() : [],
+                'panelEndpoints' => $canManageAgents ? $this->buildHubinManagementEndpoints($request) : [],
             ], $canSelfActivate ? 200 : 403);
         }
 
         return response()->view(
             'hubin.help_center.index',
-            $this->buildPanelViewPayload($user, $csAgent, $telegramBotService, includeHubinFeatures: true),
+            $this->buildPanelViewPayload($request, $user, $csAgent, $telegramBotService, includeHubinFeatures: true),
             200
         );
     }
@@ -125,7 +125,7 @@ class HelpCsPanelController extends Controller
 
         return response()->view(
             'hubin.help_center.index',
-            $this->buildPanelViewPayload($user, $csAgent, $telegramBotService, includeHubinFeatures: false),
+            $this->buildPanelViewPayload($request, $user, $csAgent, $telegramBotService, includeHubinFeatures: false),
             200
         );
     }
@@ -430,6 +430,7 @@ class HelpCsPanelController extends Controller
      * @return array<string, mixed>
      */
     private function buildPanelViewPayload(
+        Request $request,
         User $user,
         HelpCsAgent $csAgent,
         TelegramBotService $telegramBotService,
@@ -462,33 +463,33 @@ class HelpCsPanelController extends Controller
             && Gate::forUser($user)->allows('manageAgents', HelpTicket::class);
 
         $endpoints = [
-            'tickets_index' => route('cs.help-center.tickets.index'),
-            'ticket_show_template' => route('cs.help-center.tickets.show', ['id' => '__TICKET_ID__']),
-            'ticket_message_template' => route('cs.help-center.tickets.messages.store', ['id' => '__TICKET_ID__']),
-            'ticket_message_update_template' => route('cs.help-center.tickets.messages.update', [
+            'tickets_index' => $this->buildMediaRoutePath($request, 'cs.help-center.tickets.index'),
+            'ticket_show_template' => $this->buildMediaRoutePath($request, 'cs.help-center.tickets.show', ['id' => '__TICKET_ID__']),
+            'ticket_message_template' => $this->buildMediaRoutePath($request, 'cs.help-center.tickets.messages.store', ['id' => '__TICKET_ID__']),
+            'ticket_message_update_template' => $this->buildMediaRoutePath($request, 'cs.help-center.tickets.messages.update', [
                 'id' => '__TICKET_ID__',
                 'messageId' => '__MESSAGE_ID__',
             ]),
-            'ticket_message_delete_template' => route('cs.help-center.tickets.messages.destroy', [
+            'ticket_message_delete_template' => $this->buildMediaRoutePath($request, 'cs.help-center.tickets.messages.destroy', [
                 'id' => '__TICKET_ID__',
                 'messageId' => '__MESSAGE_ID__',
             ]),
-            'ticket_status_template' => route('cs.help-center.tickets.status.update', ['id' => '__TICKET_ID__']),
-            'ticket_reopen_template' => route('cs.help-center.tickets.reopen', ['id' => '__TICKET_ID__']),
+            'ticket_status_template' => $this->buildMediaRoutePath($request, 'cs.help-center.tickets.status.update', ['id' => '__TICKET_ID__']),
+            'ticket_reopen_template' => $this->buildMediaRoutePath($request, 'cs.help-center.tickets.reopen', ['id' => '__TICKET_ID__']),
             'agent_availability' => $includeHubinFeatures
-                ? route('hubin.help-center.agent.availability')
-                : route('cs.help-center.availability.update'),
+                ? $this->buildMediaRoutePath($request, 'hubin.help-center.agent.availability')
+                : $this->buildMediaRoutePath($request, 'cs.help-center.availability.update'),
             'telegram_status' => $includeHubinFeatures
-                ? route('hubin.help-center.telegram.status')
-                : route('cs.help-center.telegram.status'),
+                ? $this->buildMediaRoutePath($request, 'hubin.help-center.telegram.status')
+                : $this->buildMediaRoutePath($request, 'cs.help-center.telegram.status'),
             'telegram_generate_code' => $includeHubinFeatures
-                ? route('hubin.help-center.telegram.verification-code')
-                : route('cs.help-center.telegram.verification-code'),
-            'telegram_disconnect' => route('cs.help-center.telegram.disconnect'),
+                ? $this->buildMediaRoutePath($request, 'hubin.help-center.telegram.verification-code')
+                : $this->buildMediaRoutePath($request, 'cs.help-center.telegram.verification-code'),
+            'telegram_disconnect' => $this->buildMediaRoutePath($request, 'cs.help-center.telegram.disconnect'),
         ];
 
         if ($canManageAgents) {
-            $endpoints = array_merge($endpoints, $this->buildHubinManagementEndpoints());
+            $endpoints = array_merge($endpoints, $this->buildHubinManagementEndpoints($request));
         }
 
         return [
@@ -506,16 +507,16 @@ class HelpCsPanelController extends Controller
     /**
      * @return array<string, string>
      */
-    private function buildHubinManagementEndpoints(): array
+    private function buildHubinManagementEndpoints(Request $request): array
     {
         return [
-            'hubin_agents_index' => route('hubin.help-center.agents.index'),
-            'hubin_agents_candidates' => route('hubin.help-center.agents.candidates'),
-            'hubin_agents_store' => route('hubin.help-center.agents.store'),
-            'hubin_agents_update_template' => route('hubin.help-center.agents.update', ['id' => '__AGENT_ID__']),
-            'hubin_agents_tg_disconnect_template' => route('hubin.help-center.agents.telegram.disconnect', ['id' => '__AGENT_ID__']),
-            'hubin_all_tickets_index' => route('hubin.help-center.tickets.index'),
-            'hubin_all_tickets_show_template' => route('hubin.help-center.tickets.show', ['id' => '__TICKET_ID__']),
+            'hubin_agents_index' => $this->buildMediaRoutePath($request, 'hubin.help-center.agents.index'),
+            'hubin_agents_candidates' => $this->buildMediaRoutePath($request, 'hubin.help-center.agents.candidates'),
+            'hubin_agents_store' => $this->buildMediaRoutePath($request, 'hubin.help-center.agents.store'),
+            'hubin_agents_update_template' => $this->buildMediaRoutePath($request, 'hubin.help-center.agents.update', ['id' => '__AGENT_ID__']),
+            'hubin_agents_tg_disconnect_template' => $this->buildMediaRoutePath($request, 'hubin.help-center.agents.telegram.disconnect', ['id' => '__AGENT_ID__']),
+            'hubin_all_tickets_index' => $this->buildMediaRoutePath($request, 'hubin.help-center.tickets.index'),
+            'hubin_all_tickets_show_template' => $this->buildMediaRoutePath($request, 'hubin.help-center.tickets.show', ['id' => '__TICKET_ID__']),
         ];
     }
 

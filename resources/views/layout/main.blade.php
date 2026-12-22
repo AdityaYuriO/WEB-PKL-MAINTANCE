@@ -67,6 +67,9 @@
     <!-- SweetAlert2 Global Design Override -->
     <link rel="stylesheet" href="{{ asset('css/swal-custom.css') }}?v={{ filemtime(public_path('css/swal-custom.css')) }}">
 
+    <!-- Pusat Pengumuman CSS (Alert Banner & Popup Modal) -->
+    <link rel="stylesheet" href="{{ asset('css/announcements.css') }}?v={{ filemtime(public_path('css/announcements.css')) }}">
+
     @php
         $navbarHelpNotifUser = Auth::user();
         $isStudentHelpCenter = $navbarHelpNotifUser
@@ -1085,6 +1088,13 @@ Request::routeIs('nilai-akhir.*')
                             </a>
                         </li>
 
+                        <li class="menu-item {{ Request::routeIs('hubin.announcements.*') ? 'active' : '' }}">
+                            <a href="{{ route('hubin.announcements.index') }}" class="menu-link">
+                                <i class="menu-icon tf-icons bx bx-broadcast"></i>
+                                <div data-i18n="Basic">Pusat Pengumuman</div>
+                            </a>
+                        </li>
+
                         <li class="menu-item {{ Request::routeIs('hubin.iduka.daftar') ? 'active' : '' }}">
                             <a href="{{ route('hubin.iduka.daftar') }}" class="menu-link">
                                 <i class="menu-icon tf-icons bx bx-building"></i>
@@ -1221,6 +1231,12 @@ Request::routeIs('nilai-akhir.*')
                             <a href="{{ route('administrator.users.index') }}" class="menu-link">
                                 <i class="menu-icon tf-icons bx bx-user-check"></i>
                                 <div data-i18n="Basic">Manajemen User</div>
+                            </a>
+                        </li>
+                        <li class="menu-item {{ Request::routeIs('administrator.announcements.*') ? 'active' : '' }}">
+                            <a href="{{ route('administrator.announcements.index') }}" class="menu-link">
+                                <i class="menu-icon tf-icons bx bx-broadcast"></i>
+                                <div data-i18n="Basic">Pusat Pengumuman</div>
                             </a>
                         </li>
                     @endif
@@ -1550,6 +1566,16 @@ Request::routeIs('nilai-akhir.*')
                                         </li>
                                     @endif
 
+                                    @if (auth()->check())
+                                        <li>
+                                            <a class="dropdown-item" href="{{ route('security.index') }}"
+                                                @if (Request::routeIs('security.*')) style="background-color:#eff6ff;color:#2563eb;font-weight:600;" @endif>
+                                                <i class="fas fa-shield-alt me-2" style="width:16px;color:#64748b;"></i>
+                                                <span>Keamanan Akun</span>
+                                            </a>
+                                        </li>
+                                    @endif
+
                                     <li>
                                         <a class="dropdown-item logout-btn" href="/logout" style="color:#dc2626;">
                                             <i class="fas fa-sign-out-alt me-2" style="width:16px;"></i>
@@ -1562,6 +1588,15 @@ Request::routeIs('nilai-akhir.*')
                     </div>
                 </nav>
                 @endunless
+
+                @php
+                    $visibleAnnouncements = ['alerts' => collect(), 'popups' => collect()];
+                    if (auth()->check() && empty($isStudentHelpCenter)) {
+                        $visibleAnnouncements = app(\App\Services\AnnouncementService::class)->getVisibleForUser(auth()->user());
+                    }
+                @endphp
+
+                @include('layout.announcements-alerts', ['visibleAnnouncements' => $visibleAnnouncements])
 
                 @yield('content')
             </div>
@@ -1677,6 +1712,66 @@ Request::routeIs('nilai-akhir.*')
         <div id="hc-notif-toast-region" class="hc-notif-toast-region" aria-live="polite" aria-atomic="true"></div>
         <script type="application/json" id="hc-notif-bootstrap">@json($hcNotifBootstrap)</script>
         <script src="{{ asset('js/help-center-notifications.js') }}?v={{ filemtime(public_path('js/help-center-notifications.js')) }}"></script>
+    @endif
+
+    @if (!empty($visibleAnnouncements) && ($visibleAnnouncements['alerts']->isNotEmpty() || $visibleAnnouncements['popups']->isNotEmpty()))
+        @include('layout.announcements-popups', ['visibleAnnouncements' => $visibleAnnouncements])
+        <script src="{{ asset('js/announcements.js') }}?v={{ filemtime(public_path('js/announcements.js')) }}"></script>
+    @endif
+
+    @if (auth()->check() && session('biometric_autostart'))
+        <script src="{{ asset('js/webauthn-auto-enroll.js') }}?v={{ filemtime(public_path('js/webauthn-auto-enroll.js')) }}"></script>
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                if (!window.WebAuthnAutoEnroll) return;
+                var csrfMeta = document.querySelector('meta[name="csrf-token"]');
+                var csrfToken = csrfMeta ? csrfMeta.getAttribute('content') || '' : '';
+
+                var notify = function (icon, title, text) {
+                    if (typeof Swal !== 'undefined') {
+                        Swal.fire({
+                            icon: icon,
+                            title: title,
+                            text: text,
+                            confirmButtonText: 'OK'
+                        });
+                    }
+                };
+
+                window.WebAuthnAutoEnroll.run({
+                    csrfToken: csrfToken,
+                    optionsUrl: @json(route('security.biometric.options', [], false)),
+                    registerUrl: @json(route('security.biometric.register', [], false)),
+                    diagnosticUrl: @json(route('security.biometric.diagnostic', [], false)),
+                    flow: 'auto_enroll',
+                    showHelpDialog: true,
+                    onSuccess: function (msg) {
+                        notify('success', 'Berhasil', msg || 'Login biometrik berhasil diaktifkan.');
+                    },
+                    onError: function () {
+                        // Dialog bantuan ringkas (termasuk panduan Android & tombol Coba Lagi) ditangani WebAuthnAutoEnroll
+                    }
+                });
+            });
+        </script>
+    @endif
+
+    @if (auth()->check())
+        <script>
+            (function () {
+                try {
+                    var pendingNip = String(window.sessionStorage.getItem('webpkl_pending_login_nip') || '').trim();
+                    var shouldForget = window.sessionStorage.getItem('webpkl_pending_login_forget') === '1';
+                    if (pendingNip && pendingNip.length <= 255) {
+                        window.localStorage.setItem('webpkl_remembered_nip', pendingNip);
+                    } else if (shouldForget) {
+                        window.localStorage.removeItem('webpkl_remembered_nip');
+                    }
+                    window.sessionStorage.removeItem('webpkl_pending_login_nip');
+                    window.sessionStorage.removeItem('webpkl_pending_login_forget');
+                } catch (e) {}
+            })();
+        </script>
     @endif
 
     @stack('scripts')

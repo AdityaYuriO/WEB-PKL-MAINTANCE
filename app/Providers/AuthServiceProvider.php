@@ -2,8 +2,12 @@
 
 namespace App\Providers;
 
+use App\Models\Announcement;
 use App\Models\HelpTicket;
+use App\Models\StudentRegistrationLink;
+use App\Policies\AnnouncementPolicy;
 use App\Policies\HelpTicketPolicy;
+use App\Policies\StudentRegistrationLinkPolicy;
 use Illuminate\Foundation\Support\Providers\AuthServiceProvider as ServiceProvider;
 
 class AuthServiceProvider extends ServiceProvider
@@ -15,6 +19,8 @@ class AuthServiceProvider extends ServiceProvider
      */
     protected $policies = [
         HelpTicket::class => HelpTicketPolicy::class,
+        Announcement::class => AnnouncementPolicy::class,
+        StudentRegistrationLink::class => StudentRegistrationLinkPolicy::class,
     ];
 
     /**

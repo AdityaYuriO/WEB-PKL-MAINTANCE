@@ -3,8 +3,11 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#ffffff">
     <title>TATA RIKSA K-ONE - Platform PKL Pintar</title>
     <link rel="icon" type="image/png" href="{{ asset('images/icons/icon-192x192.png') }}">
+    <link rel="apple-touch-icon" href="{{ asset('images/icons/icon-192x192.png') }}">
+    <link rel="manifest" href="/manifest.json">
 
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -14,6 +17,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Leaflet Interactive Map CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 
     <script src="https://diagyar.cloud/api/agent.js" data-key="5c5d61a02e66da9802d1d64f30e672c7f035a6f3022a8b802dc3c84bca490bd5"></script>
 
@@ -51,6 +56,37 @@
         .gallery-item {
             flex: 0 0 280px;
             scroll-snap-align: start;
+        }
+
+        @media (max-width: 767px) {
+            #gallery-container.scrolling-wrapper {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 12px;
+                overflow-x: visible;
+                padding-bottom: 0;
+                scroll-snap-type: none;
+            }
+
+            #gallery-container .gallery-item {
+                flex: none;
+                min-width: 0;
+                scroll-snap-align: none;
+            }
+
+            #gallery-container .gallery-item-media {
+                height: auto;
+                aspect-ratio: 4 / 3;
+            }
+
+            #gallery-container .gallery-item-caption {
+                padding: 10px 12px;
+            }
+
+            #gallery-container .gallery-item-caption > div {
+                font-size: 0.8125rem;
+                line-height: 1.3;
+            }
         }
 
         .clients-slider {
@@ -171,35 +207,190 @@
                 transform: none !important;
             }
         }
+        .landing-nav-link {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            padding: 6px 0;
+            color: #475569;
+            font-size: 0.8125rem;
+            font-weight: 500;
+            line-height: 1;
+            white-space: nowrap;
+            transition: color 0.15s ease;
+        }
+
+        .landing-nav-link::after {
+            content: "";
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            height: 1.5px;
+            background-color: #0f172a;
+            border-radius: 9999px;
+            transform: scaleX(0);
+            transform-origin: center;
+            transition: transform 0.2s ease;
+        }
+
+        .landing-nav-link:hover,
+        .landing-nav-link.is-active {
+            color: #0f172a;
+        }
+
+        .landing-nav-link.is-active::after {
+            transform: scaleX(1);
+        }
+
+        .mobile-nav-link .mobile-nav-text {
+            position: relative;
+            display: inline-block;
+            padding-bottom: 2px;
+        }
+
+        .mobile-nav-link .mobile-nav-text::after {
+            content: "";
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            height: 1.5px;
+            background-color: #0f172a;
+            border-radius: 9999px;
+            transform: scaleX(0);
+            transform-origin: left;
+            transition: transform 0.2s ease;
+        }
+
+        .mobile-nav-link.is-active {
+            color: #0f172a;
+            font-weight: 600;
+        }
+
+        .mobile-nav-link.is-active .mobile-nav-text::after {
+            transform: scaleX(1);
+        }
+
+        .mobile-menu-panel {
+            position: absolute;
+            top: calc(100% + 0.5rem);
+            left: 0.75rem;
+            right: 0.75rem;
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transition:
+                opacity 160ms ease 180ms,
+                visibility 0s linear 340ms;
+        }
+
+        @media (min-width: 640px) {
+            .mobile-menu-panel {
+                left: 1.5rem;
+                right: 1.5rem;
+            }
+        }
+
+        .mobile-menu-panel.is-open {
+            opacity: 1;
+            visibility: visible;
+            pointer-events: auto;
+            transition:
+                opacity 160ms ease 0s,
+                visibility 0s linear 0s;
+        }
+
+        .mobile-menu-item {
+            opacity: 0;
+            transform: translateY(-10px);
+            will-change: transform, opacity;
+            transition:
+                opacity 200ms cubic-bezier(0.4, 0, 1, 1),
+                transform 200ms cubic-bezier(0.4, 0, 1, 1),
+                background-color 150ms ease,
+                color 150ms ease;
+        }
+
+        .mobile-menu-item:nth-child(5) { transition-delay: 0ms, 0ms, 0ms, 0ms; }
+        .mobile-menu-item:nth-child(4) { transition-delay: 50ms, 50ms, 0ms, 0ms; }
+        .mobile-menu-item:nth-child(3) { transition-delay: 85ms, 85ms, 0ms, 0ms; }
+        .mobile-menu-item:nth-child(2) { transition-delay: 120ms, 120ms, 0ms, 0ms; }
+        .mobile-menu-item:nth-child(1) { transition-delay: 135ms, 135ms, 0ms, 0ms; }
+
+        .mobile-menu-panel.is-open .mobile-menu-item {
+            opacity: 1;
+            transform: translateY(0);
+            transition:
+                opacity 240ms cubic-bezier(0.22, 1, 0.36, 1),
+                transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+                background-color 150ms ease,
+                color 150ms ease;
+        }
+
+        .mobile-menu-panel.is-open .mobile-menu-item:nth-child(1) { transition-delay: 0ms, 0ms, 0ms, 0ms; }
+        .mobile-menu-panel.is-open .mobile-menu-item:nth-child(2) { transition-delay: 70ms, 70ms, 0ms, 0ms; }
+        .mobile-menu-panel.is-open .mobile-menu-item:nth-child(3) { transition-delay: 140ms, 140ms, 0ms, 0ms; }
+        .mobile-menu-panel.is-open .mobile-menu-item:nth-child(4) { transition-delay: 210ms, 210ms, 0ms, 0ms; }
+        .mobile-menu-panel.is-open .mobile-menu-item:nth-child(5) { transition-delay: 280ms, 280ms, 0ms, 0ms; }
+
+        @media (prefers-reduced-motion: reduce) {
+            .mobile-menu-panel,
+            .mobile-menu-panel.is-open,
+            .mobile-menu-item,
+            .mobile-menu-panel.is-open .mobile-menu-item {
+                transform: none;
+                transition: none;
+                transition-delay: 0s;
+            }
+        }
     </style>
     <link rel="stylesheet" href="{{ asset('css/help-center-fab.css') }}?v={{ filemtime(public_path('css/help-center-fab.css')) }}">
 </head>
 <body class="antialiased text-slate-900 bg-white">
 
-    <!-- Navbar -->
-    <header id="landingHeader" class="sticky top-0 w-full z-50 bg-white/95 border-b border-slate-200 transition-shadow duration-200">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-            <a href="#hero" class="flex items-center gap-2.5 min-w-0">
-                <img src="{{ asset('images/icons/icon-192x192.png') }}" alt="Logo TATA RIKSA K-ONE" class="h-8 w-8 rounded-lg object-contain flex-shrink-0">
-                <span class="text-sm sm:text-base font-bold tracking-tight text-slate-900 truncate">
+    <!-- Floating Pill Navbar -->
+    <header id="landingHeader" class="sticky top-0 w-full z-50 px-3 sm:px-6 pt-3 sm:pt-4 pointer-events-none">
+        <div id="landingNavPill" class="pointer-events-auto mx-auto w-full max-w-5xl bg-white border border-slate-200 rounded-full shadow-sm transition-shadow duration-200 h-[52px] sm:h-14 pl-4 pr-2.5 sm:pl-7 sm:pr-3.5 flex items-center justify-between gap-4 sm:gap-8">
+            <a href="#hero" class="flex items-center gap-2 min-w-0 flex-shrink-0">
+                <img src="{{ asset('images/icons/icon-192x192.png') }}" alt="Logo TATA RIKSA K-ONE" class="h-7 w-7 rounded-full object-contain flex-shrink-0">
+                <span class="text-[13px] sm:text-sm font-bold tracking-tight text-slate-900 whitespace-nowrap leading-none">
                     TATA RIKSA K-ONE
                 </span>
             </a>
 
-            <nav class="hidden md:flex items-center gap-7 text-sm font-medium text-slate-600" aria-label="Navigasi utama">
-                <a href="#fitur" class="hover:text-slate-900 transition-colors">Fitur Utama</a>
-                <a href="#statistik" class="hover:text-slate-900 transition-colors">Statistik PKL</a>
-                <a href="#galeri" class="hover:text-slate-900 transition-colors">Galeri</a>
-                <a href="#kontak" class="hover:text-slate-900 transition-colors">Kontak</a>
+            <nav class="hidden md:flex items-center justify-center gap-5 lg:gap-8" aria-label="Navigasi utama">
+                <a href="#fitur" class="landing-nav-link" data-nav-target="#fitur">Fitur Utama</a>
+                <a href="#sebaran-pkl" class="landing-nav-link" data-nav-target="#sebaran-pkl">Sebaran PKL</a>
+                <a href="#galeri" class="landing-nav-link" data-nav-target="#galeri">Galeri</a>
+                <a href="#kontak" class="landing-nav-link" data-nav-target="#kontak">Kontak</a>
             </nav>
 
-            <div class="flex items-center gap-2.5">
-                <a href="/login" class="hidden md:inline-flex items-center gap-2 bg-primary-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors">
-                    <i class="fas fa-sign-in-alt text-xs" aria-hidden="true"></i>
+            <div class="flex items-center gap-1.5 md:gap-2 flex-shrink-0">
+                <button type="button"
+                    data-pwa-install-btn
+                    data-pwa-variant="navbar-desktop"
+                    class="!hidden hidden md:inline-flex items-center justify-center gap-1.5 bg-transparent hover:bg-slate-50 text-slate-700 border border-slate-300 px-3 lg:px-3.5 py-2 rounded-full text-[13px] font-medium leading-none whitespace-nowrap transition-colors"
+                    aria-hidden="true"
+                    aria-label="Download Aplikasi">
+                    <i class="fas fa-download text-[11px]" aria-hidden="true"></i>
+                    <span>Download<span class="hidden lg:inline"></span></span>
+                </button>
+                <a href="/login" class="hidden md:inline-flex items-center justify-center gap-1.5 bg-transparent hover:bg-blue-50 text-primary-600 border border-primary-600 px-4 py-2 rounded-full text-sm font-medium leading-none whitespace-nowrap transition-colors">
+                    <i class="fas fa-sign-in-alt text-[11px]" aria-hidden="true"></i>
                     <span>Masuk</span>
                 </a>
+                <button type="button"
+                    data-pwa-install-btn
+                    data-pwa-variant="navbar-mobile"
+                    class="!hidden md:hidden inline-flex items-center justify-center w-9 h-9 rounded-full border border-slate-200 bg-transparent text-slate-700 hover:bg-slate-50 transition-colors"
+                    aria-hidden="true"
+                    aria-label="Download Aplikasi"
+                    title="Download Aplikasi">
+                    <i class="fas fa-download text-xs" aria-hidden="true"></i>
+                </button>
                 <button type="button" id="mobileMenuToggle"
-                    class="md:hidden inline-flex items-center justify-center w-9 h-9 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors"
+                    class="md:hidden inline-flex items-center justify-center w-9 h-9 rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition-colors"
                     aria-expanded="false" aria-controls="mobile-menu" aria-label="Buka menu navigasi">
                     <i class="fas fa-bars text-sm" id="mobileMenuIcon" aria-hidden="true"></i>
                 </button>
@@ -207,14 +398,14 @@
         </div>
 
         <!-- Mobile Menu -->
-        <div id="mobile-menu" class="hidden md:hidden bg-white border-t border-slate-200 px-4 py-4">
-            <div class="flex flex-col gap-1">
-                <a href="#fitur" class="mobile-nav-link px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900">Fitur Utama</a>
-                <a href="#statistik" class="mobile-nav-link px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900">Statistik</a>
-                <a href="#galeri" class="mobile-nav-link px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900">Galeri</a>
-                <a href="#kontak" class="mobile-nav-link px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900">Kontak</a>
-                <div class="pt-2 mt-2 border-t border-slate-100">
-                    <a href="/login" class="w-full inline-flex items-center justify-center gap-2 bg-primary-600 hover:bg-blue-700 text-white px-4 py-2.5 rounded-lg text-sm font-semibold transition-colors">
+        <div id="mobile-menu" aria-hidden="true" class="mobile-menu-panel md:hidden mx-auto max-w-5xl bg-white border border-slate-200 rounded-2xl shadow-lg px-3 py-3">
+            <div class="flex flex-col gap-0.5">
+                <a href="#fitur" class="mobile-menu-item mobile-nav-link px-3 py-2.5 rounded-xl text-[13px] font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900" data-nav-target="#fitur"><span class="mobile-nav-text">Fitur Utama</span></a>
+                <a href="#sebaran-pkl" class="mobile-menu-item mobile-nav-link px-3 py-2.5 rounded-xl text-[13px] font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900" data-nav-target="#sebaran-pkl"><span class="mobile-nav-text">Sebaran PKL</span></a>
+                <a href="#galeri" class="mobile-menu-item mobile-nav-link px-3 py-2.5 rounded-xl text-[13px] font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900" data-nav-target="#galeri"><span class="mobile-nav-text">Galeri</span></a>
+                <a href="#kontak" class="mobile-menu-item mobile-nav-link px-3 py-2.5 rounded-xl text-[13px] font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900" data-nav-target="#kontak"><span class="mobile-nav-text">Kontak</span></a>
+                <div class="mobile-menu-item pt-2.5 mt-2 border-t border-slate-100">
+                    <a href="/login" class="w-full inline-flex items-center justify-center gap-1.5 bg-white hover:bg-blue-50 text-primary-600 border border-primary-600 px-4 py-2 rounded-full text-sm font-medium transition-colors">
                         <i class="fas fa-sign-in-alt text-xs" aria-hidden="true"></i>
                         <span>Masuk</span>
                     </a>
@@ -246,6 +437,18 @@
                     <p class="text-center md:text-left text-[0.9375rem] sm:text-base text-slate-600 leading-[1.7] md:leading-relaxed max-w-md sm:max-w-lg md:max-w-xl mx-auto md:mx-0">
                         Platform manajemen Praktik Kerja Lapangan (PKL) yang dirancang khusus untuk SMK Negeri 1 Kawali. Mempermudah siswa, guru, dan industri dalam satu genggaman.
                     </p>
+
+                    <!-- PWA Install Action (hanya tampil saat install prompt tersedia & belum terinstal) -->
+                    <div id="heroPwaWrap" class="hidden mt-6 items-center justify-center md:justify-start">
+                        <button type="button"
+                            data-pwa-install-btn
+                            data-pwa-variant="hero"
+                            class="!hidden inline-flex items-center justify-center gap-2 bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-800 border border-slate-200 px-5 py-2.5 rounded-full text-sm font-semibold shadow-sm transition-colors"
+                            aria-hidden="true">
+                            <i class="fas fa-download text-xs" aria-hidden="true"></i>
+                            <span>Download Aplikasi</span>
+                        </button>
+                    </div>
 
                     <!-- Stats Row -->
                     <div id="heroStatsRow" class="grid grid-cols-3 gap-3 sm:gap-6 mt-7 sm:mt-8 pt-6 border-t border-slate-200 text-center md:text-left">
@@ -361,35 +564,118 @@
             </div>
         </section>
 
-        <!-- Statistics & Charts -->
-        <section id="statistik" class="py-16 sm:py-20 px-4 sm:px-6 bg-white border-b border-slate-200">
+        <!-- Peta Sebaran PKL Indonesia -->
+        <section id="sebaran-pkl" class="py-16 sm:py-20 px-4 sm:px-6 bg-white border-b border-slate-200">
             <div class="max-w-7xl mx-auto">
-                <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+                <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8">
                     <div class="max-w-2xl">
-                        <p class="text-xs font-semibold uppercase tracking-wider text-primary-600 mb-2">Data Penyaluran</p>
-                        <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight mb-3">Statistik Keikutsertaan PKL</h2>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-primary-600 mb-2">Persebaran Lokasi</p>
+                        <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight mb-3">Peta Sebaran PKL Indonesia</h2>
                         <p class="text-sm sm:text-base text-slate-600 leading-relaxed">
-                            Transparansi data penerimaan dan penyaluran siswa SMK di dunia kerja secara aktual.
+                            Peta interaktif persebaran lokasi IDUKA tempat siswa aktif melaksanakan Praktik Kerja Lapangan berdasarkan koordinat resmi di database.
                         </p>
                     </div>
 
-                    <div class="inline-flex items-center gap-3.5 bg-slate-50 border border-slate-200 rounded-xl px-5 py-3.5 self-start md:self-auto">
-                        <x-guru-icon-3d name="rekap" size="26" />
-                        <div>
-                            <div class="text-2xl font-bold text-slate-900 leading-none tabular-nums">2.4k+</div>
-                            <div class="text-xs font-medium text-slate-500 mt-1">Total Alumni</div>
+                    <div class="flex flex-wrap items-center gap-3 self-start md:self-auto">
+                        <div class="inline-flex items-center gap-3 bg-slate-50 border border-slate-200 rounded-xl px-4 py-3">
+                            <span class="w-9 h-9 rounded-lg bg-blue-50 border border-blue-100 text-primary-600 flex items-center justify-center flex-shrink-0" aria-hidden="true">
+                                <i class="fas fa-map-pin text-sm"></i>
+                            </span>
+                            <div>
+                                <div class="text-xl font-bold text-slate-900 leading-none tabular-nums">{{ number_format((int) ($pklMapTotalLokasi ?? 0), 0, ',', '.') }}</div>
+                                <div class="text-xs font-medium text-slate-500 mt-1">Titik IDUKA</div>
+                            </div>
+                        </div>
+
+                        <div class="inline-flex items-center gap-3 bg-slate-50 border border-slate-200 rounded-xl px-4 py-3">
+                            <span class="w-9 h-9 rounded-lg bg-blue-50 border border-blue-100 text-primary-600 flex items-center justify-center flex-shrink-0" aria-hidden="true">
+                                <i class="fas fa-users text-sm"></i>
+                            </span>
+                            <div>
+                                <div class="text-xl font-bold text-slate-900 leading-none tabular-nums">{{ number_format((int) ($pklMapTotalSiswa ?? 0), 0, ',', '.') }}</div>
+                                <div class="text-xs font-medium text-slate-500 mt-1">Siswa Terpetakan</div>
+                            </div>
                         </div>
                     </div>
                 </div>
 
-                <!-- Graphic Chart Card -->
-                <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 shadow-sm">
-                    <div class="w-full h-[290px] sm:h-[360px] relative">
-                        <canvas id="pklChart"></canvas>
+                <!-- Interactive Map Card -->
+                <div class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+                    <div class="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-3 bg-slate-50 border-b border-slate-200">
+                        <span class="text-xs text-slate-600 font-medium">
+                            Arahkan kursor atau klik pin untuk melihat nama IDUKA dan jumlah siswa aktif.
+                        </span>
+                        @if (!empty($pklMapLocations))
+                            <div class="flex items-center gap-2">
+                                <button type="button" id="pklMapBtnFocus"
+                                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-primary-600 bg-primary-600 hover:bg-blue-700 text-xs font-medium text-white transition-colors">
+                                    Reset Tampilan
+                                </button>
+                            </div>
+                        @endif
+                    </div>
+
+                    <div class="relative w-full h-[340px] sm:h-[440px] lg:h-[480px] bg-slate-100" style="isolation: isolate; z-index: 1;">
+                        <div id="pklDistributionMap" class="w-full h-full" role="region" aria-label="Peta interaktif persebaran lokasi PKL di Indonesia"></div>
+                        @if (empty($pklMapLocations))
+                            <div class="absolute inset-0 flex items-center justify-center bg-slate-50/90 text-sm text-slate-500 px-4 text-center z-[500]">
+                                Belum ada lokasi IDUKA dengan koordinat valid yang dapat ditampilkan pada peta.
+                            </div>
+                        @endif
                     </div>
                 </div>
             </div>
         </section>
+
+        <style>
+            .pkl-map-pin-wrap {
+                background: transparent;
+                border: none;
+            }
+            .pkl-map-pin {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                width: 24px;
+                height: 24px;
+                border-radius: 9999px;
+                background-color: #2563eb;
+                border: 2.5px solid #ffffff;
+                box-shadow: 0 2px 8px rgba(15, 23, 42, 0.28);
+                color: #ffffff;
+                font-size: 10px;
+                font-weight: 700;
+                font-family: 'Inter', sans-serif;
+                line-height: 1;
+                transition: transform 0.15s ease, background-color 0.15s ease;
+            }
+            .pkl-map-pin:hover {
+                transform: scale(1.16);
+                background-color: #1d4ed8;
+            }
+            .pkl-map-tooltip {
+                background-color: #0f172a;
+                color: #ffffff;
+                border: none;
+                border-radius: 8px;
+                padding: 6px 10px;
+                font-family: 'Inter', sans-serif;
+                font-size: 12px;
+                box-shadow: 0 8px 20px rgba(15, 23, 42, 0.2);
+            }
+            .pkl-map-tooltip::before {
+                border-top-color: #0f172a;
+            }
+            #pklDistributionMap .leaflet-popup-content-wrapper {
+                border-radius: 10px;
+                box-shadow: 0 10px 28px rgba(15, 23, 42, 0.16);
+                border: 1px solid #e2e8f0;
+                font-family: 'Inter', sans-serif;
+            }
+            #pklDistributionMap .leaflet-popup-content {
+                margin: 12px 14px;
+            }
+        </style>
 
         <!-- Clients / Mitra Industri -->
         <section id="clients" class="py-16 sm:py-20 px-4 sm:px-6 bg-slate-50 border-b border-slate-200">
@@ -459,46 +745,46 @@
 
                 <div class="scrolling-wrapper" id="gallery-container">
                     <div class="gallery-item bg-white border border-slate-200 rounded-xl overflow-hidden">
-                        <div class="h-44 overflow-hidden bg-slate-100">
+                        <div class="gallery-item-media h-44 overflow-hidden bg-slate-100">
                             <img src="{{ asset('images/pkl1.jpg') }}" alt="Kegiatan PKL Jurusan PPLG" class="w-full h-full object-cover" loading="lazy">
                         </div>
-                        <div class="px-4 py-3 border-t border-slate-100">
+                        <div class="gallery-item-caption px-4 py-3 border-t border-slate-100">
                             <div class="text-sm font-semibold text-slate-900">Jurusan PPLG</div>
                         </div>
                     </div>
 
                     <div class="gallery-item bg-white border border-slate-200 rounded-xl overflow-hidden">
-                        <div class="h-44 overflow-hidden bg-slate-100">
+                        <div class="gallery-item-media h-44 overflow-hidden bg-slate-100">
                             <img src="{{ asset('images/pkl2.jpg') }}" alt="Kegiatan PKL Seni Karawitan" class="w-full h-full object-cover" loading="lazy">
                         </div>
-                        <div class="px-4 py-3 border-t border-slate-100">
+                        <div class="gallery-item-caption px-4 py-3 border-t border-slate-100">
                             <div class="text-sm font-semibold text-slate-900">Seni Karawitan</div>
                         </div>
                     </div>
 
                     <div class="gallery-item bg-white border border-slate-200 rounded-xl overflow-hidden">
-                        <div class="h-44 overflow-hidden bg-slate-100">
+                        <div class="gallery-item-media h-44 overflow-hidden bg-slate-100">
                             <img src="{{ asset('images/pkl3.jpg') }}" alt="Kegiatan PKL DPIB" class="w-full h-full object-cover" loading="lazy">
                         </div>
-                        <div class="px-4 py-3 border-t border-slate-100">
+                        <div class="gallery-item-caption px-4 py-3 border-t border-slate-100">
                             <div class="text-sm font-semibold text-slate-900">DPIB</div>
                         </div>
                     </div>
 
                     <div class="gallery-item bg-white border border-slate-200 rounded-xl overflow-hidden">
-                        <div class="h-44 overflow-hidden bg-slate-100">
+                        <div class="gallery-item-media h-44 overflow-hidden bg-slate-100">
                             <img src="{{ asset('images/pkl4.jpg') }}" alt="Kegiatan PKL Manajemen" class="w-full h-full object-cover" loading="lazy">
                         </div>
-                        <div class="px-4 py-3 border-t border-slate-100">
+                        <div class="gallery-item-caption px-4 py-3 border-t border-slate-100">
                             <div class="text-sm font-semibold text-slate-900">Manajemen</div>
                         </div>
                     </div>
 
                     <div class="gallery-item bg-white border border-slate-200 rounded-xl overflow-hidden">
-                        <div class="h-44 overflow-hidden bg-slate-100">
+                        <div class="gallery-item-media h-44 overflow-hidden bg-slate-100">
                             <img src="{{ asset('images/pkl5.jpg') }}" alt="Kegiatan PKL TJKT" class="w-full h-full object-cover" loading="lazy">
                         </div>
-                        <div class="px-4 py-3 border-t border-slate-100">
+                        <div class="gallery-item-caption px-4 py-3 border-t border-slate-100">
                             <div class="text-sm font-semibold text-slate-900">TJKT</div>
                         </div>
                     </div>
@@ -536,8 +822,7 @@
                 <ul class="space-y-2.5 text-sm text-slate-600">
                     <li><a href="#hero" class="hover:text-slate-900 transition-colors">Beranda</a></li>
                     <li><a href="#fitur" class="hover:text-slate-900 transition-colors">Tentang Sistem</a></li>
-                    <li><a href="#statistik" class="hover:text-slate-900 transition-colors">Pantau Statistik</a></li>
-                    <li><a href="/login" class="hover:text-slate-900 transition-colors font-medium text-primary-600">Portal Login</a></li>
+                    <li><a href="#sebaran-pkl" class="hover:text-slate-900 transition-colors">Peta Sebaran PKL</a></li>
                 </ul>
             </div>
 
@@ -571,101 +856,284 @@
         </div>
     </footer>
 
-    <!-- Chart JS -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script type="application/json" id="pklMapLocationsData">@json($pklMapLocations ?? [])</script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
-            const chartEl = document.getElementById('pklChart');
-            if (chartEl && typeof Chart !== 'undefined') {
-                const ctx = chartEl.getContext('2d');
-                Chart.defaults.color = '#64748b';
-                Chart.defaults.font.family = "'Inter', sans-serif";
+            const mapEl = document.getElementById('pklDistributionMap');
+            const dataEl = document.getElementById('pklMapLocationsData');
+            const btnFocus = document.getElementById('pklMapBtnFocus');
+            let mapInitialized = false;
 
-                new Chart(ctx, {
-                    type: 'bar',
-                    data: {
-                        labels: ['Jurusan RPL', 'Jurusan Karawitan', 'Jurusan DPIB', 'Jurusan MP', 'Jurusan TKJ', 'Jurusan TKRO'],
-                        datasets: [{
-                            label: 'Siswa Diterima PKL',
-                            data: [120, 85, 110, 95, 130, 105],
-                            backgroundColor: '#2563eb',
-                            borderColor: '#2563eb',
-                            borderWidth: 1,
-                            borderRadius: 6
-                        },
-                        {
-                            label: 'Sedang Proses Validasi',
-                            data: [15, 8, 12, 5, 20, 10],
-                            backgroundColor: '#cbd5e1',
-                            borderColor: '#94a3b8',
-                            borderWidth: 1,
-                            borderRadius: 6
-                        }]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        plugins: {
-                            legend: {
-                                position: 'top',
-                                labels: { boxWidth: 10, usePointStyle: true, color: '#334155' }
-                            },
-                            tooltip: {
-                                backgroundColor: '#ffffff',
-                                titleColor: '#0f172a',
-                                bodyColor: '#475569',
-                                padding: 12,
-                                cornerRadius: 8,
-                                borderColor: '#e2e8f0',
-                                borderWidth: 1
+            function escapeHtml(value) {
+                return String(value ?? '').replace(/[&<>"']/g, (ch) => ({
+                    '&': '&amp;',
+                    '<': '&lt;',
+                    '>': '&gt;',
+                    '"': '&quot;',
+                    "'": '&#39;'
+                })[ch]);
+            }
+
+            function loadLeafletAndInit() {
+                if (mapInitialized || !mapEl) return;
+                mapInitialized = true;
+
+                const initMap = () => {
+                    if (typeof L === 'undefined') return;
+
+                    let locations = [];
+                    try {
+                        const parsed = JSON.parse(dataEl ? dataEl.textContent : '[]');
+                        if (Array.isArray(parsed)) locations = parsed;
+                    } catch (e) {
+                        locations = [];
+                    }
+
+                    const validLocations = locations.filter((loc) => {
+                        const lat = Number(loc.lat);
+                        const lng = Number(loc.lng);
+                        const count = Number(loc.jumlah_siswa || 0);
+                        return Number.isFinite(lat) && Number.isFinite(lng) && !(lat === 0 && lng === 0) && count > 0;
+                    });
+
+                    // Jangan render peta dengan koordinat dummy jika tidak ada lokasi PKL aktif yang valid
+                    if (validLocations.length === 0) return;
+
+                    const map = L.map(mapEl, {
+                        scrollWheelZoom: false,
+                        minZoom: 4,
+                        maxZoom: 18,
+                        worldCopyJump: false
+                    });
+
+                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                        attribution: '&copy; OpenStreetMap contributors',
+                        maxZoom: 18
+                    }).addTo(map);
+
+                    const markerGroup = L.featureGroup();
+
+                    validLocations.forEach((loc) => {
+                        const lat = Number(loc.lat);
+                        const lng = Number(loc.lng);
+                        const count = Number(loc.jumlah_siswa || 0);
+
+                        const safeName = escapeHtml(loc.nama || 'Lokasi IDUKA');
+                        const safeAlamat = loc.alamat ? escapeHtml(loc.alamat) : '';
+                        const pinSize = count >= 30 ? 28 : (count >= 10 ? 25 : 22);
+
+                        const icon = L.divIcon({
+                            className: 'pkl-map-pin-wrap',
+                            html: '<span class="pkl-map-pin" style="width:' + pinSize + 'px;height:' + pinSize + 'px;">' + count + '</span>',
+                            iconSize: [pinSize, pinSize],
+                            iconAnchor: [pinSize / 2, pinSize / 2]
+                        });
+
+                        const marker = L.marker([lat, lng], { icon });
+
+                        marker.bindTooltip(
+                            '<div style="font-weight:600;margin-bottom:2px;">' + safeName + '</div>' +
+                            '<div style="color:#cbd5e1;font-size:11px;">' + count + ' siswa aktif</div>',
+                            {
+                                direction: 'top',
+                                offset: [0, -(pinSize / 2) - 2],
+                                className: 'pkl-map-tooltip',
+                                opacity: 0.98
                             }
-                        },
-                        scales: {
-                            y: {
-                                beginAtZero: true,
-                                grid: { color: '#f1f5f9' },
-                                border: { display: false }
-                            },
-                            x: {
-                                grid: { display: false },
-                                border: { display: false }
+                        );
+
+                        const popupHtml =
+                            '<div style="min-width:200px;max-width:260px;">' +
+                            '<div style="font-size:13px;font-weight:700;color:#0f172a;line-height:1.35;margin-bottom:6px;">' + safeName + '</div>' +
+                            (safeAlamat
+                                ? '<div style="font-size:12px;color:#475569;line-height:1.45;margin-bottom:8px;">' + safeAlamat + '</div>'
+                                : '<div style="font-size:12px;color:#94a3b8;font-style:italic;margin-bottom:8px;">Alamat belum tercatat</div>') +
+                            '<div style="display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;background:#eff6ff;border:1px solid #bfdbfe;color:#1d4ed8;font-size:11.5px;font-weight:600;">' +
+                            count + ' siswa PKL aktif</div>' +
+                            '</div>';
+
+                        marker.bindPopup(popupHtml, { maxWidth: 280 });
+                        marker.addTo(markerGroup);
+                    });
+
+                    markerGroup.addTo(map);
+
+                    const fitToActiveLocations = (animate = false) => {
+                        if (markerGroup.getLayers().length === 0) return;
+                        const pad = window.innerWidth < 640 ? [32, 32] : [48, 48];
+                        map.fitBounds(markerGroup.getBounds(), {
+                            padding: pad,
+                            maxZoom: 13,
+                            animate: animate
+                        });
+                    };
+
+                    // Fokuskan otomatis ke seluruh pin lokasi PKL aktif tanpa memotong area
+                    fitToActiveLocations(false);
+                    setTimeout(() => {
+                        map.invalidateSize();
+                        fitToActiveLocations(false);
+                    }, 120);
+
+                    if (btnFocus) {
+                        btnFocus.addEventListener('click', () => {
+                            fitToActiveLocations(true);
+                        });
+                    }
+
+                    let lastWidth = window.innerWidth;
+                    let resizeTimer = null;
+                    window.addEventListener('resize', () => {
+                        clearTimeout(resizeTimer);
+                        resizeTimer = setTimeout(() => {
+                            const currentWidth = window.innerWidth;
+                            map.invalidateSize();
+                            if (currentWidth !== lastWidth) {
+                                lastWidth = currentWidth;
+                                fitToActiveLocations(false);
                             }
+                        }, 180);
+                    });
+
+                    map.on('click', () => {
+                        map.scrollWheelZoom.enable();
+                    });
+                    mapEl.addEventListener('mouseleave', () => {
+                        map.scrollWheelZoom.disable();
+                    });
+                };
+
+                if (typeof L !== 'undefined') {
+                    initMap();
+                    return;
+                }
+
+                const script = document.createElement('script');
+                script.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+                script.async = true;
+                script.onload = initMap;
+                document.body.appendChild(script);
+            }
+
+            if (mapEl) {
+                if ('IntersectionObserver' in window) {
+                    const observer = new IntersectionObserver((entries) => {
+                        if (entries.some((entry) => entry.isIntersecting)) {
+                            observer.disconnect();
+                            loadLeafletAndInit();
                         }
+                    }, { rootMargin: '240px 0px' });
+                    observer.observe(mapEl);
+                } else {
+                    loadLeafletAndInit();
+                }
+            }
+
+            // Floating pill subtle shadow & active menu underline indicator
+            const navPill = document.getElementById('landingNavPill');
+            const navLinks = Array.from(document.querySelectorAll('[data-nav-target]'));
+            const sectionIds = ['#fitur', '#sebaran-pkl', '#galeri', '#kontak'];
+            const trackedSections = sectionIds
+                .map((selector) => ({ selector, el: document.querySelector(selector) }))
+                .filter((item) => item.el !== null);
+
+            const setActiveNav = (activeSelector) => {
+                navLinks.forEach((link) => {
+                    const isActive = Boolean(activeSelector) && link.getAttribute('data-nav-target') === activeSelector;
+                    link.classList.toggle('is-active', isActive);
+                    if (isActive) {
+                        link.setAttribute('aria-current', 'true');
+                    } else {
+                        link.removeAttribute('aria-current');
                     }
                 });
-            }
+            };
 
-            // Sticky header subtle shadow on scroll
-            const header = document.getElementById('landingHeader');
-            if (header) {
-                window.addEventListener('scroll', () => {
-                    header.classList.toggle('shadow-sm', window.scrollY > 12);
-                }, { passive: true });
-            }
+            const updateHeaderAndActiveLink = () => {
+                if (navPill) {
+                    const elevated = window.scrollY > 12;
+                    navPill.classList.toggle('shadow-md', elevated);
+                    navPill.classList.toggle('shadow-sm', !elevated);
+                }
+
+                if (trackedSections.length === 0) return;
+
+                const scrollBottom = window.scrollY + window.innerHeight;
+                const docHeight = document.documentElement.scrollHeight;
+                if (docHeight - scrollBottom <= 24) {
+                    setActiveNav('#kontak');
+                    return;
+                }
+
+                const probeY = window.scrollY + 130;
+                let current = '';
+                for (let i = 0; i < trackedSections.length; i++) {
+                    const sec = trackedSections[i];
+                    const top = sec.el.getBoundingClientRect().top + window.scrollY;
+                    if (probeY >= top) {
+                        current = sec.selector;
+                    }
+                }
+                setActiveNav(current);
+            };
+
+            window.addEventListener('scroll', updateHeaderAndActiveLink, { passive: true });
+            window.addEventListener('hashchange', () => {
+                if (sectionIds.includes(window.location.hash)) {
+                    setActiveNav(window.location.hash);
+                } else {
+                    updateHeaderAndActiveLink();
+                }
+            });
+            updateHeaderAndActiveLink();
 
             // Mobile menu toggle
             const mobileMenuBtn = document.getElementById('mobileMenuToggle');
             const mobileMenu = document.getElementById('mobile-menu');
             const mobileMenuIcon = document.getElementById('mobileMenuIcon');
+            const landingHeader = document.getElementById('landingHeader');
+            const closeMobileMenu = () => {
+                if (!mobileMenu || !mobileMenuBtn) return;
+                mobileMenu.classList.remove('is-open');
+                mobileMenu.setAttribute('aria-hidden', 'true');
+                mobileMenuBtn.setAttribute('aria-expanded', 'false');
+                if (mobileMenuIcon) {
+                    mobileMenuIcon.classList.add('fa-bars');
+                    mobileMenuIcon.classList.remove('fa-times');
+                }
+            };
+
             if (mobileMenuBtn && mobileMenu) {
                 mobileMenuBtn.addEventListener('click', () => {
-                    const isHidden = mobileMenu.classList.toggle('hidden');
-                    mobileMenuBtn.setAttribute('aria-expanded', isHidden ? 'false' : 'true');
+                    const isOpen = mobileMenu.classList.toggle('is-open');
+                    mobileMenu.setAttribute('aria-hidden', isOpen ? 'false' : 'true');
+                    mobileMenuBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
                     if (mobileMenuIcon) {
-                        mobileMenuIcon.classList.toggle('fa-bars', isHidden);
-                        mobileMenuIcon.classList.toggle('fa-times', !isHidden);
+                        mobileMenuIcon.classList.toggle('fa-bars', !isOpen);
+                        mobileMenuIcon.classList.toggle('fa-times', isOpen);
                     }
                 });
 
-                document.querySelectorAll('.mobile-nav-link').forEach(link => {
-                    link.addEventListener('click', () => {
-                        mobileMenu.classList.add('hidden');
-                        mobileMenuBtn.setAttribute('aria-expanded', 'false');
-                        if (mobileMenuIcon) {
-                            mobileMenuIcon.classList.add('fa-bars');
-                            mobileMenuIcon.classList.remove('fa-times');
-                        }
-                    });
+                document.querySelectorAll('.mobile-nav-link').forEach((link) => {
+                    link.addEventListener('click', closeMobileMenu);
+                });
+
+                document.addEventListener('click', (event) => {
+                    if (mobileMenu.classList.contains('is-open') && landingHeader && !landingHeader.contains(event.target)) {
+                        closeMobileMenu();
+                    }
+                });
+
+                document.addEventListener('keydown', (event) => {
+                    if (event.key === 'Escape' && mobileMenu.classList.contains('is-open')) {
+                        closeMobileMenu();
+                    }
+                });
+
+                window.addEventListener('resize', () => {
+                    if (window.innerWidth >= 768 && mobileMenu.classList.contains('is-open')) {
+                        closeMobileMenu();
+                    }
                 });
             }
 
@@ -677,7 +1145,13 @@
                     const target = document.querySelector(href);
                     if (target) {
                         e.preventDefault();
-                        target.scrollIntoView({ behavior: 'smooth' });
+                        if (sectionIds.includes(href)) {
+                            setActiveNav(href);
+                        } else if (href === '#hero') {
+                            setActiveNav('');
+                        }
+                        const offsetTop = href === '#hero' ? 0 : Math.max(0, target.getBoundingClientRect().top + window.scrollY - 84);
+                        window.scrollTo({ top: offsetTop, behavior: 'smooth' });
                     }
                 });
             });
@@ -976,6 +1450,143 @@
                 }
             }
         });
+    </script>
+
+    <script>
+        (function () {
+            'use strict';
+
+            if ('serviceWorker' in navigator) {
+                window.addEventListener('load', function () {
+                    navigator.serviceWorker.register('/serviceworker.js').catch(function () {
+                        // Biarkan diam jika browser atau konteks menolak registrasi SW
+                    });
+                });
+            }
+
+            var installButtons = Array.prototype.slice.call(document.querySelectorAll('[data-pwa-install-btn]'));
+            var heroPwaWrap = document.getElementById('heroPwaWrap');
+
+            var deferredPrompt = null;
+            var installedInSession = false;
+
+            var displayModeQueries = window.matchMedia
+                ? [
+                    window.matchMedia('(display-mode: standalone)'),
+                    window.matchMedia('(display-mode: minimal-ui)'),
+                    window.matchMedia('(display-mode: fullscreen)')
+                ]
+                : [];
+
+            function isAppInstalled() {
+                if (installedInSession || window.navigator.standalone === true) {
+                    return true;
+                }
+
+                for (var i = 0; i < displayModeQueries.length; i++) {
+                    if (displayModeQueries[i] && displayModeQueries[i].matches) {
+                        return true;
+                    }
+                }
+
+                return false;
+            }
+
+            function syncInstallUi() {
+                var canShow = !isAppInstalled() && deferredPrompt !== null;
+
+                installButtons.forEach(function (btn) {
+                    if (canShow) {
+                        btn.classList.remove('!hidden');
+                        btn.removeAttribute('aria-hidden');
+                    } else {
+                        btn.classList.add('!hidden');
+                        btn.setAttribute('aria-hidden', 'true');
+                    }
+                });
+
+                if (heroPwaWrap) {
+                    if (canShow) {
+                        heroPwaWrap.classList.remove('hidden');
+                        heroPwaWrap.classList.add('flex');
+                    } else {
+                        heroPwaWrap.classList.add('hidden');
+                        heroPwaWrap.classList.remove('flex');
+                    }
+                }
+            }
+
+            window.addEventListener('beforeinstallprompt', function (event) {
+                event.preventDefault();
+                if (isAppInstalled()) {
+                    deferredPrompt = null;
+                    syncInstallUi();
+                    return;
+                }
+                deferredPrompt = event;
+                syncInstallUi();
+            });
+
+            window.addEventListener('appinstalled', function () {
+                deferredPrompt = null;
+                installedInSession = true;
+                syncInstallUi();
+            });
+
+            displayModeQueries.forEach(function (mq) {
+                if (!mq) return;
+                if (typeof mq.addEventListener === 'function') {
+                    mq.addEventListener('change', function () {
+                        if (isAppInstalled()) {
+                            deferredPrompt = null;
+                        }
+                        syncInstallUi();
+                    });
+                } else if (typeof mq.addListener === 'function') {
+                    mq.addListener(function () {
+                        if (isAppInstalled()) {
+                            deferredPrompt = null;
+                        }
+                        syncInstallUi();
+                    });
+                }
+            });
+
+            installButtons.forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    if (isAppInstalled() || !deferredPrompt) {
+                        deferredPrompt = null;
+                        syncInstallUi();
+                        return;
+                    }
+
+                    var promptEvent = deferredPrompt;
+                    deferredPrompt = null;
+                    syncInstallUi();
+
+                    try {
+                        var result = promptEvent.prompt();
+                        if (result && typeof result.catch === 'function') {
+                            result.catch(function () {});
+                        }
+                        if (promptEvent.userChoice && typeof promptEvent.userChoice.then === 'function') {
+                            promptEvent.userChoice.then(function (choice) {
+                                if (choice && choice.outcome === 'accepted') {
+                                    installedInSession = true;
+                                }
+                                syncInstallUi();
+                            }).catch(function () {
+                                syncInstallUi();
+                            });
+                        }
+                    } catch (e) {
+                        syncInstallUi();
+                    }
+                });
+            });
+
+            syncInstallUi();
+        })();
     </script>
 
     @include('layout.help-center-fab', [

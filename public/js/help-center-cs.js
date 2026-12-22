@@ -58,6 +58,8 @@
         editingMessageId: null,
         editingDraft: '',
         isSavingEdit: false,
+        isDeletingMessage: false,
+        chatFeedbackTimer: null,
         isUpdatingStatus: false,
         isGeneratingCode: false,
         isDisconnectingTelegram: false,
@@ -112,6 +114,7 @@
 
     const els = {
         feedback: document.getElementById('hc-cs-feedback'),
+        chatFeedback: document.getElementById('hc-cs-chat-feedback'),
         workspace: document.getElementById('hc-cs-workspace'),
         ticketList: document.getElementById('hc-cs-ticket-list'),
         scopeMineBtn: document.getElementById('hc-cs-scope-mine'),
@@ -226,16 +229,42 @@
     }
 
     function showFeedback(message, type) {
-        if (!els.feedback) {
-            return;
+        if (state.chatFeedbackTimer) {
+            clearTimeout(state.chatFeedbackTimer);
+            state.chatFeedbackTimer = null;
         }
-        if (!message) {
-            els.feedback.className = 'hc-cs-alert hc-cs-hidden';
-            els.feedback.textContent = '';
-            return;
+
+        const cls = 'hc-cs-alert ' + (type === 'success' ? 'hc-cs-alert-success' : 'hc-cs-alert-error');
+
+        if (els.feedback) {
+            if (!message) {
+                els.feedback.className = 'hc-cs-alert hc-cs-hidden';
+                els.feedback.textContent = '';
+            } else {
+                els.feedback.textContent = message;
+                els.feedback.className = cls;
+            }
         }
-        els.feedback.textContent = message;
-        els.feedback.className = 'hc-cs-alert ' + (type === 'success' ? 'hc-cs-alert-success' : 'hc-cs-alert-error');
+
+        if (els.chatFeedback) {
+            const hasOpenChat = Boolean(state.selectedTicketId && els.activePane && !els.activePane.classList.contains('hc-cs-hidden'));
+            if (!message || !hasOpenChat) {
+                els.chatFeedback.className = 'hc-cs-alert hc-cs-chat-feedback hc-cs-hidden';
+                els.chatFeedback.textContent = '';
+            } else {
+                els.chatFeedback.textContent = message;
+                els.chatFeedback.className = cls + ' hc-cs-chat-feedback';
+                if (type === 'success') {
+                    state.chatFeedbackTimer = setTimeout(function () {
+                        if (els.chatFeedback) {
+                            els.chatFeedback.className = 'hc-cs-alert hc-cs-chat-feedback hc-cs-hidden';
+                            els.chatFeedback.textContent = '';
+                        }
+                        state.chatFeedbackTimer = null;
+                    }, 4000);
+                }
+            }
+        }
     }
 
     function showModalFeedback(message, type) {
@@ -253,6 +282,8 @@
 
     async function requestJson(url, options) {
         const opts = Object.assign({}, options || {});
+        const liveCsrfMeta = document.querySelector('meta[name="csrf-token"]');
+        const liveCsrfToken = liveCsrfMeta ? (liveCsrfMeta.getAttribute('content') || csrfToken) : csrfToken;
         const headers = Object.assign(
             {
                 Accept: 'application/json',
@@ -262,8 +293,8 @@
         );
 
         if (opts.method && opts.method !== 'GET') {
-            headers['X-CSRF-TOKEN'] = csrfToken;
-            if (!headers['Content-Type'] && !(opts.body instanceof FormData)) {
+            headers['X-CSRF-TOKEN'] = liveCsrfToken;
+            if (!headers['Content-Type'] && opts.body !== undefined && opts.body !== null && !(opts.body instanceof FormData)) {
                 headers['Content-Type'] = 'application/json';
             }
         }
@@ -434,7 +465,8 @@
     }
 
     async function handleCsDeleteMessage(msg) {
-        if (!msg || !msg.id || !state.selectedTicketId || !endpoints.ticket_message_delete_template) {
+        const ticketId = (msg && msg.ticket_id) ? msg.ticket_id : state.selectedTicketId;
+        if (!msg || !msg.id || !ticketId || !endpoints.ticket_message_delete_template || state.isDeletingMessage) {
             return;
         }
         const promptMsg = msg.can_edit
@@ -444,19 +476,52 @@
             return;
         }
 
+        state.isDeletingMessage = true;
         try {
-            let url = replaceUrlParam(endpoints.ticket_message_delete_template, '__TICKET_ID__', state.selectedTicketId);
+            let url = replaceUrlParam(endpoints.ticket_message_delete_template, '__TICKET_ID__', ticketId);
             url = replaceUrlParam(url, '__MESSAGE_ID__', msg.id);
-            const payload = await requestJson(url, { method: 'DELETE' });
+            const payload = await requestJson(url, {
+                method: 'POST',
+                headers: {
+                    'X-HTTP-Method-Override': 'DELETE',
+                },
+                body: JSON.stringify({ _method: 'DELETE' }),
+            });
+
             if (state.editingMessageId === Number(msg.id)) {
                 state.editingMessageId = null;
                 state.editingDraft = '';
             }
+
+            if (payload && payload.data) {
+                if (payload.data.message && state.selectedDetail && Array.isArray(state.selectedDetail.messages)) {
+                    const updatedMsg = payload.data.message;
+                    state.selectedDetail.messages = state.selectedDetail.messages.map(function (item) {
+                        return Number(item.id) === Number(updatedMsg.id) ? updatedMsg : item;
+                    });
+                }
+                if (payload.data.ticket && state.selectedDetail && state.selectedDetail.ticket) {
+                    state.selectedDetail.ticket = Object.assign({}, state.selectedDetail.ticket, payload.data.ticket);
+                    state.tickets = state.tickets.map(function (item) {
+                        return Number(item.id) === Number(payload.data.ticket.id)
+                            ? Object.assign({}, item, payload.data.ticket)
+                            : item;
+                    });
+                }
+            }
+
             state.renderedThreadFingerprint = '';
+            renderTicketList();
+            renderTicketDetail();
             showFeedback(payload.message || 'Pesan telah dihapus.', 'success');
-            await Promise.all([selectTicket(state.selectedTicketId), loadTickets(true)]);
+            await Promise.all([
+                selectTicket(ticketId, true),
+                loadTickets(true, { silent: true }),
+            ]);
         } catch (err) {
             showFeedback((err && err.message) ? err.message : 'Gagal menghapus pesan.', 'error');
+        } finally {
+            state.isDeletingMessage = false;
         }
     }
 
@@ -606,11 +671,18 @@
 
             const preview = document.createElement('div');
             preview.className = 'hc-cs-ticket-preview';
-            if (ticket.last_message && ticket.last_message.message) {
+            if (ticket.last_message && ticket.last_message.is_deleted) {
+                preview.textContent = 'Pesan telah dihapus';
+            } else if (ticket.last_message && ticket.last_message.message) {
                 const prefix = ticket.last_message.sender_type === 'cs'
                     ? 'CS: '
                     : (ticket.last_message.sender_type === 'system' ? 'Sistem: ' : 'Siswa: ');
                 preview.textContent = prefix + ticket.last_message.message;
+            } else if (ticket.last_message && ticket.last_message.message_type === 'image') {
+                const imgPrefix = ticket.last_message.sender_type === 'cs'
+                    ? 'CS: '
+                    : (ticket.last_message.sender_type === 'system' ? 'Sistem: ' : 'Siswa: ');
+                preview.textContent = imgPrefix + 'Mengirim foto';
             } else {
                 preview.textContent = 'Belum ada pratinjau pesan.';
             }
@@ -861,6 +933,7 @@
             if (ticketSwitched || !state.selectedDetail) {
                 clearPendingPhoto();
                 cancelEditMessage();
+                showFeedback('', 'success');
                 state.selectedDetail = null;
                 state.renderedThreadFingerprint = '';
                 state.renderedMessageCount = 0;
@@ -1073,7 +1146,8 @@
 
         const nextFingerprint = buildThreadFingerprint(ticket, messages);
         const hasMountedEditor = Boolean(els.thread && els.thread.querySelector('.hc-cs-msg-edit-box'));
-        const pausePollOverwrite = state.editingMessageId !== null && hasMountedEditor;
+        const hasOpenActionMenu = Boolean(els.thread && els.thread.querySelector('.hc-msg-menu-dropdown.is-open'));
+        const pausePollOverwrite = (state.editingMessageId !== null && hasMountedEditor) || hasOpenActionMenu;
 
         if (nextFingerprint !== state.renderedThreadFingerprint && !pausePollOverwrite) {
             const prevCount = state.renderedMessageCount;
@@ -2339,6 +2413,12 @@
     }
 
     window.addEventListener('resize', syncVisualViewportHeight, { passive: true });
+
+    document.addEventListener('hc:message-menu-closed', function () {
+        if (state.selectedDetail && state.editingMessageId === null) {
+            renderTicketDetail();
+        }
+    });
 
     document.addEventListener('visibilitychange', function () {
         if (!document.hidden && shouldPollChat()) {

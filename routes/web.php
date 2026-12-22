@@ -46,6 +46,14 @@ use App\Http\Controllers\ProkerController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RateHubRatingController;
 use App\Http\Controllers\AdminPasswordResetLinkController;
+use App\Http\Controllers\AnnouncementDisplayController;
+use App\Http\Controllers\AnnouncementManagementController;
+use App\Http\Controllers\ForgotPasswordController;
+use App\Http\Controllers\HubinStudentRegistrationLinkController;
+use App\Http\Controllers\PublicStudentRegistrationController;
+use App\Http\Controllers\TwoFactorChallengeController;
+use App\Http\Controllers\TwoFactorSettingsController;
+use App\Http\Controllers\WebAuthnController;
 use App\Http\Controllers\AdminSessionController;
 use App\Http\Controllers\AdminUserController;
 use App\Http\Controllers\HakAksesController;
@@ -88,21 +96,66 @@ Route::get('/PKL SMKN 1 Kawali', function () {
         ->groupBy('role')
         ->pluck('total', 'role');
 
+    $pklMapData = app(\App\Services\LandingPklMapService::class)->getActiveDistribution();
+
     return view('landing.landing', [
         'totalSiswaAktif' => (int) $landingCounts->get('siswa', 0),
         'totalMitraAktif' => (int) $landingCounts->get('iduka', 0),
+        'pklMapLocations' => $pklMapData['locations'],
+        'pklMapTotalLokasi' => $pklMapData['total_lokasi'],
+        'pklMapTotalSiswa' => $pklMapData['total_siswa_terpetakan'],
     ]);
 });
 
 Route::get('/', function () {
     if (Auth::check()) {
-        return redirect()->route(Auth::user()->role . '.dashboard');
+        $authUser = Auth::user();
+        if (
+            strtolower(trim((string) ($authUser->role ?? ''))) === 'siswa'
+            && strtolower(trim((string) ($authUser->status ?? ''))) === 'alumni'
+        ) {
+            return redirect()->route('alumni.page');
+        }
+
+        return redirect()->route($authUser->role . '.dashboard');
     }
     return redirect('/PKL SMKN 1 Kawali');
 });
 
+// Halaman khusus siswa berstatus alumni (tanpa dashboard, sidebar, navbar, maupun fitur siswa)
+Route::middleware(['auth'])->get('/alumni', [HakAksesController::class, 'alumni'])->name('alumni.page');
+
 Route::get('/login', [HakAksesController::class, 'index'])->name('login');
 Route::post('/login', [HakAksesController::class, 'login']);
+
+// WebAuthn / Passkey Biometrik (aktivasi & login publik terverifikasi kriptografi)
+Route::get('/biometrik/aktifkan', [WebAuthnController::class, 'startActivationIntent'])
+    ->middleware('throttle:30,1,webauthn_intent')
+    ->name('webauthn.activate.intent');
+Route::prefix('login/biometrik')
+    ->name('webauthn.login.')
+    ->group(function () {
+        Route::post('/opsi', [WebAuthnController::class, 'authenticationOptions'])
+            ->middleware('throttle:20,1,webauthn_auth_opts')
+            ->name('options');
+        Route::post('/verifikasi', [WebAuthnController::class, 'authenticate'])
+            ->middleware('throttle:12,1,webauthn_auth_verify')
+            ->name('verify');
+    });
+
+// Tantangan verifikasi Two-Factor Authentication (sebelum sesi login penuh dibuat)
+Route::prefix('verifikasi-2fa')
+    ->name('two-factor.challenge.')
+    ->group(function () {
+        Route::get('/', [TwoFactorChallengeController::class, 'show'])
+            ->middleware('throttle:60,1,tfa_view')
+            ->name('show');
+        Route::post('/', [TwoFactorChallengeController::class, 'verify'])
+            ->middleware('throttle:10,1,tfa_verify')
+            ->name('verify');
+        Route::post('/batal', [TwoFactorChallengeController::class, 'cancel'])
+            ->name('cancel');
+    });
 
 // Reset password via link sekali pakai yang dibuat oleh Administrator (tanpa wajib login)
 Route::get('/reset-password/link/{token}', [AdminPasswordResetLinkController::class, 'show'])
@@ -111,6 +164,51 @@ Route::get('/reset-password/link/{token}', [AdminPasswordResetLinkController::cl
 Route::post('/reset-password/link', [AdminPasswordResetLinkController::class, 'update'])
     ->middleware('throttle:15,1,adm_pwd_reset_submit')
     ->name('password.admin-reset.update');
+
+// Pendaftaran akun siswa mandiri melalui Link Pendaftaran Hubin (tanpa wajib login)
+Route::prefix('daftar-siswa')
+    ->name('student-registration.')
+    ->group(function () {
+        Route::get('/{slug}', [PublicStudentRegistrationController::class, 'show'])
+            ->where('slug', '[A-Za-z0-9]+')
+            ->middleware('throttle:60,1,sreg_view')
+            ->name('show');
+        Route::post('/{slug}', [PublicStudentRegistrationController::class, 'store'])
+            ->where('slug', '[A-Za-z0-9]+')
+            ->middleware('throttle:10,1,sreg_submit')
+            ->name('store');
+        Route::get('/{slug}/berhasil', [PublicStudentRegistrationController::class, 'success'])
+            ->where('slug', '[A-Za-z0-9]+')
+            ->middleware('throttle:30,1,sreg_view')
+            ->name('success');
+    });
+
+// Lupa password via OTP email 6 digit (tanpa wajib login, mendukung seluruh role WebPKL)
+Route::prefix('lupa-password')
+    ->name('password.forgot.')
+    ->group(function () {
+        Route::get('/', [ForgotPasswordController::class, 'showNipForm'])
+            ->middleware('throttle:60,1,fpw_nip_view')
+            ->name('form');
+        Route::post('/', [ForgotPasswordController::class, 'sendOtp'])
+            ->middleware('throttle:10,1,fpw_nip_send')
+            ->name('send');
+        Route::get('/verifikasi', [ForgotPasswordController::class, 'showOtpForm'])
+            ->middleware('throttle:60,1,fpw_otp_view')
+            ->name('verify.form');
+        Route::post('/verifikasi', [ForgotPasswordController::class, 'verifyOtp'])
+            ->middleware('throttle:15,1,fpw_otp_verify')
+            ->name('verify.submit');
+        Route::post('/kirim-ulang', [ForgotPasswordController::class, 'resendOtp'])
+            ->middleware('throttle:6,1,fpw_otp_resend')
+            ->name('resend');
+        Route::get('/reset', [ForgotPasswordController::class, 'showResetForm'])
+            ->middleware('throttle:60,1,fpw_reset_view')
+            ->name('reset.form');
+        Route::post('/reset', [ForgotPasswordController::class, 'resetPassword'])
+            ->middleware('throttle:15,1,fpw_reset_submit')
+            ->name('reset.update');
+    });
 
 // Pusat Bantuan publik (Landing Page & Login, tanpa wajib login; pengirim tercatat Anonim)
 Route::prefix('bantuan')
@@ -465,6 +563,34 @@ Route::middleware(['auth', 'hakakses:hubin'])->group(function () {
                 ->name('messages.media');
         });
 
+    // Pusat Pengumuman (khusus role hubin)
+    Route::prefix('hubin/pengumuman')
+        ->name('hubin.announcements.')
+        ->group(function () {
+            Route::get('/', [AnnouncementManagementController::class, 'index'])
+                ->name('index');
+            Route::get('/tambah', [AnnouncementManagementController::class, 'create'])
+                ->name('create');
+            Route::post('/', [AnnouncementManagementController::class, 'store'])
+                ->middleware('throttle:30,1,ann_write')
+                ->name('store');
+            Route::get('/{announcement}/edit', [AnnouncementManagementController::class, 'edit'])
+                ->whereNumber('announcement')
+                ->name('edit');
+            Route::put('/{announcement}', [AnnouncementManagementController::class, 'update'])
+                ->whereNumber('announcement')
+                ->middleware('throttle:30,1,ann_write')
+                ->name('update');
+            Route::patch('/{announcement}/toggle', [AnnouncementManagementController::class, 'toggle'])
+                ->whereNumber('announcement')
+                ->middleware('throttle:30,1,ann_write')
+                ->name('toggle');
+            Route::delete('/{announcement}', [AnnouncementManagementController::class, 'destroy'])
+                ->whereNumber('announcement')
+                ->middleware('throttle:30,1,ann_write')
+                ->name('destroy');
+        });
+
 
     Route::get('/daftar/data-iduka', [DaftarIdukaController::class, 'index'])->name('hubin.iduka.daftar');
     Route::put('/hubin/iduka/{id}', [DaftarIdukaController::class, 'update'])->name('hubin.iduka.update');
@@ -477,6 +603,25 @@ Route::middleware(['auth', 'hakakses:hubin'])->group(function () {
     //user siswa
     Route::get('/user-siswa', [UsersController::class, 'index'])->name('user.siswa');
     Route::post('/siswa-store', [UsersController::class, 'store'])->name('user.siswa.store');
+
+    // Link Pendaftaran Siswa (khusus role hubin)
+    Route::prefix('user-siswa/link-pendaftaran')
+        ->name('hubin.student-registration.')
+        ->group(function () {
+            Route::get('/', [HubinStudentRegistrationLinkController::class, 'index'])
+                ->name('index');
+            Route::post('/', [HubinStudentRegistrationLinkController::class, 'store'])
+                ->middleware('throttle:20,1,srl_write')
+                ->name('store');
+            Route::patch('/{link}/toggle', [HubinStudentRegistrationLinkController::class, 'toggle'])
+                ->whereNumber('link')
+                ->middleware('throttle:30,1,srl_write')
+                ->name('toggle');
+            Route::delete('/{link}', [HubinStudentRegistrationLinkController::class, 'destroy'])
+                ->whereNumber('link')
+                ->middleware('throttle:20,1,srl_write')
+                ->name('destroy');
+        });
 
     //users guru
     Route::get('/user-guru', [UsersController::class, 'guruIndex'])->name('user.guru');
@@ -907,6 +1052,45 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/profile/update', [ProfileController::class, 'update'])->name('profile.update');
     Route::post('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.update.password');
 
+    // Keamanan Akun (Two-Factor Authentication Google Authenticator & Perangkat Terpercaya)
+    Route::prefix('keamanan-akun')->name('security.')->group(function () {
+        Route::get('/', [TwoFactorSettingsController::class, 'index'])
+            ->name('index');
+        Route::post('/2fa/mulai', [TwoFactorSettingsController::class, 'beginSetup'])
+            ->middleware('throttle:10,1,tfa_setup')
+            ->name('two-factor.begin');
+        Route::post('/2fa/konfirmasi', [TwoFactorSettingsController::class, 'confirmSetup'])
+            ->middleware('throttle:10,1,tfa_confirm')
+            ->name('two-factor.confirm');
+        Route::post('/2fa/batal', [TwoFactorSettingsController::class, 'cancelSetup'])
+            ->name('two-factor.cancel');
+        Route::post('/2fa/nonaktifkan', [TwoFactorSettingsController::class, 'disable'])
+            ->middleware('throttle:10,1,tfa_disable')
+            ->name('two-factor.disable');
+        Route::delete('/perangkat/{deviceId}', [TwoFactorSettingsController::class, 'revokeDevice'])
+            ->whereNumber('deviceId')
+            ->middleware('throttle:20,1,tfa_device_revoke')
+            ->name('devices.revoke');
+        Route::delete('/perangkat', [TwoFactorSettingsController::class, 'revokeAllDevices'])
+            ->middleware('throttle:10,1,tfa_device_revoke')
+            ->name('devices.revoke-all');
+
+        // Login Biometrik (WebAuthn / Passkeys)
+        Route::post('/biometrik/opsi', [WebAuthnController::class, 'registrationOptions'])
+            ->middleware('throttle:15,1,webauthn_reg_opts')
+            ->name('biometric.options');
+        Route::post('/biometrik/daftar', [WebAuthnController::class, 'register'])
+            ->middleware('throttle:15,1,webauthn_reg_verify')
+            ->name('biometric.register');
+        Route::post('/biometrik/diagnostik', [WebAuthnController::class, 'diagnostic'])
+            ->middleware('throttle:40,1,webauthn_diag')
+            ->name('biometric.diagnostic');
+        Route::delete('/biometrik/{id}', [WebAuthnController::class, 'revoke'])
+            ->whereNumber('id')
+            ->middleware('throttle:20,1,webauthn_revoke')
+            ->name('biometric.revoke');
+    });
+
     Route::get('/kaprog/pengajuan/pembatalan', [PengajuanPklController::class, 'listPembatalan'])->name('kaprog.pengajuan.pembatalan');
     Route::put('/kaprog/pengajuan/pembatalan/{id}/tolak', [PengajuanPklController::class, 'tolakPembatalan'])->name('kaprog.pengajuan.tolakPembatalan');
     Route::put('/kaprog/pengajuan/{id}/setujui-pembatalan', [PengajuanPklController::class, 'setujuiPembatalan'])->name('kaprog.pengajuan.setujuiPembatalan');
@@ -965,7 +1149,45 @@ Route::middleware(['auth', 'hakakses:administrator'])->group(function () {
             ->whereNumber('id')
             ->middleware('throttle:20,1,adm_users_reset_link')
             ->name('users.reset-link');
+
+        // Pusat Pengumuman (khusus role administrator)
+        Route::prefix('pengumuman')->name('announcements.')->group(function () {
+            Route::get('/', [AnnouncementManagementController::class, 'index'])
+                ->name('index');
+            Route::get('/tambah', [AnnouncementManagementController::class, 'create'])
+                ->name('create');
+            Route::post('/', [AnnouncementManagementController::class, 'store'])
+                ->middleware('throttle:30,1,ann_write')
+                ->name('store');
+            Route::get('/{announcement}/edit', [AnnouncementManagementController::class, 'edit'])
+                ->whereNumber('announcement')
+                ->name('edit');
+            Route::put('/{announcement}', [AnnouncementManagementController::class, 'update'])
+                ->whereNumber('announcement')
+                ->middleware('throttle:30,1,ann_write')
+                ->name('update');
+            Route::patch('/{announcement}/toggle', [AnnouncementManagementController::class, 'toggle'])
+                ->whereNumber('announcement')
+                ->middleware('throttle:30,1,ann_write')
+                ->name('toggle');
+            Route::delete('/{announcement}', [AnnouncementManagementController::class, 'destroy'])
+                ->whereNumber('announcement')
+                ->middleware('throttle:30,1,ann_write')
+                ->name('destroy');
+        });
     });
+});
+
+// Endpoint media & tutup pengumuman untuk seluruh pengguna terautentikasi
+Route::middleware(['auth'])->prefix('pengumuman')->name('announcements.')->group(function () {
+    Route::get('/{announcement}/media', [AnnouncementDisplayController::class, 'media'])
+        ->whereNumber('announcement')
+        ->middleware('throttle:120,1,ann_media')
+        ->name('media');
+    Route::post('/{announcement}/dismiss', [AnnouncementDisplayController::class, 'dismiss'])
+        ->whereNumber('announcement')
+        ->middleware('throttle:60,1,ann_dismiss')
+        ->name('dismiss');
 });
 
 

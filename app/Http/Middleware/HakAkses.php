@@ -19,11 +19,20 @@ class HakAkses
             return redirect()->route('login');
         }
 
-        if ($request->is('login')) {
-            return redirect()->route(auth()->user()->role . '.dashboard');
+        $user = auth()->user();
+        $role = strtolower(trim((string) ($user->role ?? '')));
+        $status = strtolower(trim((string) ($user->status ?? '')));
+
+        // Tolak akses route khusus siswa maupun route terlindungi lainnya bagi siswa berstatus alumni
+        if ($role === 'siswa' && $status === 'alumni') {
+            return redirect()->route('alumni.page');
         }
 
-        if (in_array(auth()->user()->role, $roles)) {
+        if ($request->is('login')) {
+            return redirect()->route($user->role . '.dashboard');
+        }
+
+        if (in_array($user->role, $roles)) {
             return $next($request);
         }
 

@@ -478,6 +478,8 @@
                             </div>
                         </div>
 
+                        <div id="hc-cs-chat-feedback" class="hc-cs-alert hc-cs-chat-feedback hc-cs-hidden" role="status" aria-live="polite"></div>
+
                         <div class="hc-cs-thread-stage">
                             <div id="hc-cs-thread" class="hc-cs-thread"></div>
                             <button type="button" id="hc-cs-new-msg-btn" class="hc-cs-new-msg-pill hc-cs-hidden" aria-label="Gulir ke pesan terbaru">

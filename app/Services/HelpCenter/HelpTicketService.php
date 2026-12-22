@@ -526,8 +526,10 @@ class HelpTicketService
             $isOwner = match ($actorType) {
                 'cs' => $message->sender_type === 'cs'
                     && $csAgent !== null
-                    && $message->sender_cs_id !== null
-                    && (int) $message->sender_cs_id === (int) $csAgent->id,
+                    && (
+                        ($message->sender_cs_id !== null && (int) $message->sender_cs_id === (int) $csAgent->id)
+                        || ($message->sender_cs_id === null && $actorUser !== null && (int) $message->sender_user_id === (int) $actorUser->id)
+                    ),
                 'student' => $message->sender_type === 'student'
                     && $actorUser !== null
                     && $message->sender_user_id !== null

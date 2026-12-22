@@ -104,6 +104,52 @@
             color: #86efac;
         }
 
+        #adm-users-page .adm-pill-pwa-installed {
+            background-color: #eff6ff;
+            border-color: #bfdbfe;
+            color: #1d4ed8;
+        }
+
+        html.dark-style #adm-users-page .adm-pill-pwa-installed,
+        [data-bs-theme="dark"] #adm-users-page .adm-pill-pwa-installed {
+            background-color: rgba(59, 130, 246, 0.16);
+            border-color: rgba(96, 165, 250, 0.35);
+            color: #93c5fd;
+        }
+
+        #adm-users-page .adm-security-badges {
+            display: inline-flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.3rem;
+        }
+
+        #adm-users-page .adm-pill-bio {
+            background-color: #f0fdf4;
+            border-color: #bbf7d0;
+            color: #15803d;
+        }
+
+        #adm-users-page .adm-pill-2fa {
+            background-color: #eff6ff;
+            border-color: #bfdbfe;
+            color: #1d4ed8;
+        }
+
+        html.dark-style #adm-users-page .adm-pill-bio,
+        [data-bs-theme="dark"] #adm-users-page .adm-pill-bio {
+            background-color: rgba(22, 163, 74, 0.16);
+            border-color: rgba(74, 222, 128, 0.35);
+            color: #86efac;
+        }
+
+        html.dark-style #adm-users-page .adm-pill-2fa,
+        [data-bs-theme="dark"] #adm-users-page .adm-pill-2fa {
+            background-color: rgba(59, 130, 246, 0.16);
+            border-color: rgba(96, 165, 250, 0.35);
+            color: #93c5fd;
+        }
+
         #adm-users-page .adm-actions {
             display: inline-flex;
             flex-wrap: wrap;
@@ -191,16 +237,21 @@
                         <th>Email</th>
                         <th>Role</th>
                         <th>Status</th>
+                        <th>Status PWA</th>
+                        <th>Keamanan Akun</th>
                         <th class="text-end">Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
                     @forelse ($users as $userItem)
-                        @php
-                            $isSelf = (int) $userItem->id === (int) $currentAdminId;
-                            $isProtectedRole = in_array($userItem->role, $protectedRoles, true);
-                            $isProtected = $isSelf || $isProtectedRole;
-                        @endphp
+                            @php
+                                $isSelf = (int) $userItem->id === (int) $currentAdminId;
+                                $isProtectedRole = in_array($userItem->role, $protectedRoles, true);
+                                $isProtected = $isSelf || $isProtectedRole;
+                                $hasPwaInstalled = in_array((int) $userItem->id, $pwaInstalledUserIds ?? [], true);
+                                $hasBiometric = in_array((int) $userItem->id, $biometricEnabledUserIds ?? [], true);
+                                $hasTwoFactor = in_array((int) $userItem->id, $twoFactorEnabledUserIds ?? [], true);
+                            @endphp
                         <tr>
                             <td>
                                 <div class="fw-semibold">{{ $userItem->name }}</div>
@@ -215,6 +266,24 @@
                             </td>
                             <td>
                                 <span class="adm-pill adm-pill-active">{{ ucfirst((string) ($userItem->status ?? 'aktif')) }}</span>
+                            </td>
+                            <td>
+                                @if ($hasPwaInstalled)
+                                    <span class="adm-pill adm-pill-pwa-installed">Terpasang</span>
+                                @else
+                                    <span class="adm-pill">Belum Terdeteksi</span>
+                                @endif
+                            </td>
+                            <td>
+                                <div class="adm-security-badges">
+                                    <span class="adm-pill">Password</span>
+                                    @if ($hasBiometric)
+                                        <span class="adm-pill adm-pill-bio">Biometric</span>
+                                    @endif
+                                    @if ($hasTwoFactor)
+                                        <span class="adm-pill adm-pill-2fa">2FA</span>
+                                    @endif
+                                </div>
                             </td>
                             <td class="text-end">
                                 <div class="adm-actions">
@@ -268,7 +337,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="text-center py-4" style="color: var(--adm-text-muted);">
+                            <td colspan="8" class="text-center py-4" style="color: var(--adm-text-muted);">
                                 Tidak ada data pengguna aktif yang cocok dengan pencarian.
                             </td>
                         </tr>

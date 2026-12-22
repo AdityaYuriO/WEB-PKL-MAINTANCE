@@ -5,12 +5,14 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use App\Services\Admin\AdminPasswordResetLinkService;
 use App\Services\Admin\AdminSessionManagementService;
+use App\Services\Auth\PwaLoginTrackerService;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use InvalidArgumentException;
@@ -71,6 +73,28 @@ class AdminUserController extends Controller
             ->orderBy('role')
             ->pluck('role');
 
+        $pageUserIds = $users->getCollection()->pluck('id')->map(static fn ($id): int => (int) $id)->all();
+
+        $pwaInstalledUserIds = app(PwaLoginTrackerService::class)->getInstalledUserIds($pageUserIds);
+
+        $twoFactorEnabledUserIds = ($pageUserIds !== [] && Schema::hasTable('user_two_factor_settings'))
+            ? DB::table('user_two_factor_settings')
+                ->whereIn('user_id', $pageUserIds)
+                ->where('is_enabled', true)
+                ->pluck('user_id')
+                ->map(static fn ($id): int => (int) $id)
+                ->all()
+            : [];
+
+        $biometricEnabledUserIds = ($pageUserIds !== [] && Schema::hasTable('user_webauthn_credentials'))
+            ? DB::table('user_webauthn_credentials')
+                ->whereIn('user_id', $pageUserIds)
+                ->distinct()
+                ->pluck('user_id')
+                ->map(static fn ($id): int => (int) $id)
+                ->all()
+            : [];
+
         return response()->view('administrator.users.index', [
             'users' => $users,
             'searchQuery' => $search,
@@ -78,6 +102,9 @@ class AdminUserController extends Controller
             'availableRoles' => $availableRoles,
             'protectedRoles' => self::PROTECTED_ROLES,
             'currentAdminId' => (int) $admin->id,
+            'pwaInstalledUserIds' => $pwaInstalledUserIds,
+            'twoFactorEnabledUserIds' => $twoFactorEnabledUserIds,
+            'biometricEnabledUserIds' => $biometricEnabledUserIds,
         ]);
     }
 

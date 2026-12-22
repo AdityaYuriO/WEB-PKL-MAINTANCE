@@ -144,6 +144,7 @@ class HelpCsTicketController extends Controller
             fn (HelpMessage $msg): string => $this->buildMediaRoutePath($request, 'cs.help-center.messages.media', ['messageId' => $msg->id]),
             [
                 'actor_type' => 'cs',
+                'user_id' => (int) $user->id,
                 'cs_agent_id' => $csAgent?->id,
                 'ticket_closed' => $ticket->status === 'closed',
             ]
@@ -251,6 +252,7 @@ class HelpCsTicketController extends Controller
                     $this->buildMediaRoutePath($request, 'cs.help-center.messages.media', ['messageId' => $result['message']->id]),
                     [
                         'actor_type' => 'cs',
+                        'user_id' => (int) $user->id,
                         'cs_agent_id' => $result['cs_agent']->id,
                         'ticket_closed' => $result['ticket']->status === 'closed',
                     ]
@@ -319,6 +321,7 @@ class HelpCsTicketController extends Controller
                     $this->buildMediaRoutePath($request, 'cs.help-center.messages.media', ['messageId' => $result['message']->id]),
                     [
                         'actor_type' => 'cs',
+                        'user_id' => (int) $user->id,
                         'cs_agent_id' => $csAgent?->id,
                         'ticket_closed' => $result['ticket']->status === 'closed',
                     ]
@@ -369,6 +372,7 @@ class HelpCsTicketController extends Controller
                     null,
                     [
                         'actor_type' => 'cs',
+                        'user_id' => (int) $user->id,
                         'cs_agent_id' => $csAgent?->id,
                         'ticket_closed' => $result['ticket']->status === 'closed',
                     ]

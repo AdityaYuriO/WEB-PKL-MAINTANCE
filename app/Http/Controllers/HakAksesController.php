@@ -9,6 +9,9 @@ use App\Models\PengajuanUsulan;
 use App\Models\User;
 use App\Models\UsulanIduka;
 use App\Models\PindahPkl;
+use App\Services\Auth\LoginPasswordGuardService;
+use App\Services\Auth\PwaLoginTrackerService;
+use App\Services\Auth\TwoFactorAuthService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
@@ -185,57 +188,187 @@ $riwayatPindahPkl = PindahPkl::where('siswa_id', $user->id)
 
         return view('administrator.dashboard', compact('activeCsAgent'));
     }
-    public function index()
+    public function index(Request $request)
     {
-        return view('login');
+        return view('login', [
+            'biometricIntentActive' => WebAuthnController::hasValidActivationIntent($request),
+        ]);
     }
-    public function login(Request $request)
+    public function login(Request $request, ?LoginPasswordGuardService $loginGuard = null)
     {
         $request->validate([
-            'nip' => 'required',
-            'password' => 'required',
+            'nip' => ['required', 'string'],
+            'password' => ['required', 'string'],
         ], [
             'nip.required' => 'nip Wajib Diisi',
+            'nip.string' => 'nip tidak valid',
             'password.required' => 'Password Wajib Diisi',
+            'password.string' => 'Password tidak valid',
         ]);
 
-        $infoLogin = [
-            'nip' => $request->nip,
-            'password' => $request->password,
-        ];
+        $loginGuard ??= app(LoginPasswordGuardService::class);
+        $twoFactor = app(TwoFactorAuthService::class);
+        $nip = (string) $request->input('nip');
+        $password = (string) $request->input('password');
 
-        if (Auth::attempt($infoLogin)) {
-            if (Auth::user()->role == 'hubin') {
-                return redirect()->route('hubin.dashboard');
-            } elseif (Auth::user()->role == 'siswa') {
-                return redirect()->route('siswa.dashboard');
-            } elseif (Auth::user()->role == 'kaprog') {
-                return redirect()->route('kaprog.dashboard');
-            } elseif (Auth::user()->role == 'guru') {
-                return redirect()->route('guru.dashboard');
-            } elseif (Auth::user()->role == 'ppkl') {
-                return redirect()->route('ppkl.dashboard');
-            } elseif (Auth::user()->role == 'psekolah') {
-                return redirect()->route('psekolah.dashboard');
-            } elseif (Auth::user()->role == 'iduka') {
-                return redirect()->route('iduka.dashboard');
-            } elseif (Auth::user()->role == 'orangtua') {
-                return redirect()->route('orangtua.dashboard');
-            } elseif (Auth::user()->role == 'persuratan') {
-                return redirect()->route('persuratan.dashboard');
-            } elseif (Auth::user()->role == 'kepsek') {
-                return redirect()->route('kepsek.dashboard');
-            } elseif (Auth::user()->role == 'pendamping') {
-                return redirect()->route('pendamping.dashboard');
-            } elseif (Auth::user()->role == 'administrator') {
-                return redirect()->route('administrator.dashboard');
+        $attempt = $loginGuard->verifyCredentialsWithoutLogin($nip, $password);
+
+        if ($attempt['status'] === LoginPasswordGuardService::STATUS_AUTHENTICATED && $attempt['user'] instanceof User) {
+            $user = $attempt['user'];
+
+            // Jika 2FA aktif dan perangkat belum dipercaya, tahan sesi autentikasi sampai OTP valid
+            if ($twoFactor->isEnabled($user) && ! $twoFactor->hasValidTrustedDevice($user, $request)) {
+                if (Auth::guard('web')->check()) {
+                    Auth::guard('web')->logout();
+                }
+
+                $request->session()->regenerate();
+                $request->session()->put(TwoFactorChallengeController::SESSION_KEY, [
+                    'user_id' => (int) $user->id,
+                    'expires_at' => now()->addMinutes(TwoFactorChallengeController::CHALLENGE_TTL_MINUTES)->timestamp,
+                    'attempts' => 0,
+                    'is_pwa_standalone' => $request->input('is_pwa_standalone') === '1' ? '1' : '0',
+                    'pwa_device_key' => (string) $request->input('pwa_device_key', ''),
+                ]);
+
+                if ($request->expectsJson()) {
+                    return response()->json([
+                        'ok' => false,
+                        'two_factor_required' => true,
+                        'redirect' => route('two-factor.challenge.show'),
+                    ], 200);
+                }
+
+                return redirect()->route('two-factor.challenge.show');
             }
-        } else {
-            return redirect('/login')->withErrors('Username dan Password yang dimasukkan tidak sesuai')->withInput();
+
+            Auth::login($user);
+            $request->session()->regenerate();
+            app(PwaLoginTrackerService::class)->recordIfStandaloneLogin($user, $request);
+
+            $dashboardRedirect = $this->redirectToDashboardByRole(
+                (string) $user->role,
+                (string) ($user->status ?? '')
+            );
+            $isAlumni = strtolower(trim((string) $user->role)) === 'siswa'
+                && strtolower(trim((string) ($user->status ?? ''))) === 'alumni';
+
+            if (WebAuthnController::consumeActivationIntent($request) && ! $isAlumni) {
+                if ($request->expectsJson()) {
+                    return response()->json([
+                        'ok' => true,
+                        'biometric_enroll' => true,
+                        'csrf_token' => csrf_token(),
+                        'options_url' => route('security.biometric.options', [], false),
+                        'register_url' => route('security.biometric.register', [], false),
+                        'diagnostic_url' => route('security.biometric.diagnostic', [], false),
+                        'redirect' => $dashboardRedirect->getTargetUrl(),
+                    ], 200);
+                }
+
+                return $dashboardRedirect->with('biometric_autostart', true);
+            }
+
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'ok' => true,
+                    'biometric_enroll' => false,
+                    'redirect' => $dashboardRedirect->getTargetUrl(),
+                ], 200);
+            }
+
+            return $dashboardRedirect;
         }
+
+        if ($attempt['status'] === LoginPasswordGuardService::STATUS_ENCRYPTION_ERROR) {
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'ok' => false,
+                    'message' => LoginPasswordGuardService::ENCRYPTION_ERROR_MESSAGE,
+                    'errors' => [
+                        'auth_encryption' => [LoginPasswordGuardService::ENCRYPTION_ERROR_MESSAGE],
+                    ],
+                ], 422);
+            }
+
+            return redirect('/login')
+                ->withErrors([
+                    'auth_encryption' => LoginPasswordGuardService::ENCRYPTION_ERROR_MESSAGE,
+                ])
+                ->withInput($request->only('nip'));
+        }
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => false,
+                'message' => LoginPasswordGuardService::GENERIC_INVALID_MESSAGE,
+                'errors' => [
+                    'nip' => [LoginPasswordGuardService::GENERIC_INVALID_MESSAGE],
+                ],
+            ], 422);
+        }
+
+        return redirect('/login')
+            ->withErrors(LoginPasswordGuardService::GENERIC_INVALID_MESSAGE)
+            ->withInput($request->only('nip'));
+    }
+
+    public function alumni(Request $request)
+    {
+        $user = $request->user();
+        if (! $user) {
+            return redirect()->route('login');
+        }
+
+        $role = strtolower(trim((string) ($user->role ?? '')));
+        $status = strtolower(trim((string) ($user->status ?? '')));
+
+        if ($role !== 'siswa' || $status !== 'alumni') {
+            return $this->redirectToDashboardByRole((string) $user->role, (string) ($user->status ?? ''));
+        }
+
+        return view('siswa.alumni', [
+            'user' => $user,
+        ]);
+    }
+
+    public function redirectToDashboardByRole(string $role, string $status = '')
+    {
+        if (strtolower(trim($role)) === 'siswa' && strtolower(trim($status)) === 'alumni') {
+            return redirect()->route('alumni.page');
+        }
+
+        if ($role == 'hubin') {
+            return redirect()->route('hubin.dashboard');
+        } elseif ($role == 'siswa') {
+            return redirect()->route('siswa.dashboard');
+        } elseif ($role == 'kaprog') {
+            return redirect()->route('kaprog.dashboard');
+        } elseif ($role == 'guru') {
+            return redirect()->route('guru.dashboard');
+        } elseif ($role == 'ppkl') {
+            return redirect()->route('ppkl.dashboard');
+        } elseif ($role == 'psekolah') {
+            return redirect()->route('psekolah.dashboard');
+        } elseif ($role == 'iduka') {
+            return redirect()->route('iduka.dashboard');
+        } elseif ($role == 'orangtua') {
+            return redirect()->route('orangtua.dashboard');
+        } elseif ($role == 'persuratan') {
+            return redirect()->route('persuratan.dashboard');
+        } elseif ($role == 'kepsek') {
+            return redirect()->route('kepsek.dashboard');
+        } elseif ($role == 'pendamping') {
+            return redirect()->route('pendamping.dashboard');
+        } elseif ($role == 'administrator') {
+            return redirect()->route('administrator.dashboard');
+        }
+
+        return redirect('/');
     }
     public function logout()
     {
+        request()->session()->forget(WebAuthnController::SETUP_INTENT_SESSION_KEY);
         Auth::logout();
         return redirect('');
     }

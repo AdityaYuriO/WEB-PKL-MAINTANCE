@@ -4,9 +4,19 @@
     <div class="container-fluid">
         <div class="container-xxl flex-grow-1 container-p-y">
             <div class="row mb-3">
-                <div class="col-12">
-                    <h4 class="text-primary fw-bold mb-1">Tambah Data Siswa</h4>
-                    <small class="text-muted">Form input data siswa baru</small>
+                <div class="col-12 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                    <div>
+                        <h4 class="text-primary fw-bold mb-1">Tambah Data Siswa</h4>
+                        <small class="text-muted">Form input data siswa baru</small>
+                    </div>
+                    <a href="{{ route('hubin.student-registration.index') }}"
+                       class="btn btn-outline-primary d-inline-flex align-items-center gap-2">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+                            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+                        </svg>
+                        <span>Link Pendaftaran</span>
+                    </a>
                 </div>
             </div>
 

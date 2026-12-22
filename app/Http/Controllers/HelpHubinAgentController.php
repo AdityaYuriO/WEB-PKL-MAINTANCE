@@ -482,6 +482,7 @@ class HelpHubinAgentController extends Controller
             fn (HelpMessage $msg): string => $this->buildMediaRoutePath($request, 'hubin.help-center.messages.media', ['messageId' => $msg->id]),
             $canManage ? [
                 'actor_type' => 'cs',
+                'user_id' => (int) $user->id,
                 'cs_agent_id' => $ownAgent?->id,
                 'ticket_closed' => $ticket->status === 'closed',
             ] : [

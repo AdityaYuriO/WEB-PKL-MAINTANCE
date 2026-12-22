@@ -196,12 +196,21 @@
 
     function closeAllMessageMenus(exceptWrap) {
         var openMenus = document.querySelectorAll('.hc-msg-menu-dropdown.is-open');
+        var closedAny = false;
         for (var i = 0; i < openMenus.length; i++) {
             var menu = openMenus[i];
             if (exceptWrap && exceptWrap.contains(menu)) {
                 continue;
             }
             menu.classList.remove('is-open');
+            closedAny = true;
+        }
+        if (closedAny && exceptWrap === null) {
+            try {
+                document.dispatchEvent(new CustomEvent('hc:message-menu-closed'));
+            } catch (e) {
+                // abaikan
+            }
         }
     }
 
@@ -238,6 +247,7 @@
                 'M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2',
             ], 14));
             quickDeleteBtn.addEventListener('click', function (e) {
+                e.preventDefault();
                 e.stopPropagation();
                 closeAllMessageMenus(null);
                 if (handlers && typeof handlers.onDelete === 'function') {
@@ -302,6 +312,7 @@
             delLbl.textContent = canEdit ? 'Batalkan / Hapus' : 'Hapus Pesan';
             delItem.appendChild(delLbl);
             delItem.addEventListener('click', function (e) {
+                e.preventDefault();
                 e.stopPropagation();
                 closeAllMessageMenus(null);
                 if (handlers && typeof handlers.onDelete === 'function') {
@@ -312,15 +323,30 @@
         }
 
         dotsBtn.addEventListener('click', function (e) {
+            e.preventDefault();
             e.stopPropagation();
             var willOpen = !dropdown.classList.contains('is-open');
             closeAllMessageMenus(menuWrap);
             if (willOpen) {
                 var rect = menuWrap.getBoundingClientRect();
-                dropdown.classList.toggle('is-open-right', rect.left < 175);
-                dropdown.classList.toggle('is-open-up', (window.innerHeight - rect.bottom) < 130);
+                var threadEl = menuWrap.closest ? menuWrap.closest('.hc-cs-thread, .hc-stu-thread') : null;
+                var bounds = threadEl ? threadEl.getBoundingClientRect() : null;
+                var topEdge = bounds ? Math.max(0, bounds.top) : 0;
+                var bottomEdge = bounds ? Math.min(window.innerHeight, bounds.bottom) : window.innerHeight;
+                var leftEdge = bounds ? Math.max(0, bounds.left) : 0;
+                var spaceBelow = bottomEdge - rect.bottom;
+                var spaceAbove = rect.top - topEdge;
+                dropdown.classList.toggle('is-open-right', (rect.left - leftEdge) < 175);
+                dropdown.classList.toggle('is-open-up', spaceBelow < 135 && spaceAbove > spaceBelow);
             }
             dropdown.classList.toggle('is-open', willOpen);
+            if (!willOpen) {
+                try {
+                    document.dispatchEvent(new CustomEvent('hc:message-menu-closed'));
+                } catch (err) {
+                    // abaikan
+                }
+            }
         });
 
         menuWrap.appendChild(dotsBtn);
