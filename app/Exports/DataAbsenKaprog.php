@@ -26,6 +26,9 @@ class DataAbsenKaprog implements FromCollection, WithHeadings
 
         $absensi = Absensi::with('user.kelas.konke')
             ->whereDate('tanggal', $this->tanggal)
+            ->whereHas('user', function ($q) {
+                $q->where('role', 'siswa')->where('status', 'aktif');
+            })
             // jika konkeId ada, filter, kalau tidak -> ambil semua
             ->when($konkeId, function ($q) use ($konkeId) {
                 $q->whereHas('user.kelas', function ($qq) use ($konkeId) {

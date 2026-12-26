@@ -886,6 +886,291 @@
         $unfilled = isset($missingFields) ? $missingFields : (auth()->check() ? auth()->user()->getMissingDataPribadiFields() : []);
     @endphp
 
+    @if (auth()->check() && auth()->user()->role === 'siswa')
+        <style>
+            .recap-hero-strip {
+                position: relative;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 20px;
+                padding: 20px 24px;
+                margin-bottom: 18px;
+                border-radius: 14px;
+                background-color: #0f172a;
+                border: 1px solid #1e293b;
+                text-decoration: none;
+                overflow: hidden;
+                box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+                transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+                            border-color 0.22s ease,
+                            box-shadow 0.22s ease;
+                animation: recapBannerIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+            }
+            /* Subtle vertical accent bar along the left edge */
+            .recap-hero-strip::before {
+                content: "";
+                position: absolute;
+                left: 0;
+                top: 0;
+                bottom: 0;
+                width: 4px;
+                background-color: #e8c97a;
+                z-index: 2;
+            }
+            .recap-hero-strip:hover {
+                transform: translateY(-2px);
+                border-color: #334155;
+                box-shadow: 0 8px 20px rgba(15, 23, 42, 0.14);
+                text-decoration: none;
+            }
+            .recap-hero-strip:active {
+                transform: translateY(0) scale(0.994);
+                box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
+            }
+            .recap-hero-strip:focus-visible {
+                outline: 2px solid #d97706;
+                outline-offset: 3px;
+            }
+            .recap-hero-left {
+                display: flex;
+                align-items: center;
+                gap: 16px;
+                min-width: 0;
+            }
+            .recap-hero-circle {
+                position: relative;
+                z-index: 2;
+                width: 52px;
+                height: 52px;
+                border-radius: 9999px;
+                background-color: #1e293b;
+                color: #f5c95c;
+                border: 1.5px solid #e8c97a;
+                box-shadow: 0 0 0 5px rgba(232, 201, 122, 0.12);
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                flex-shrink: 0;
+                transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+                            background-color 0.22s ease,
+                            box-shadow 0.24s ease;
+            }
+            .recap-hero-circle svg {
+                margin-left: 2px;
+                transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+            }
+            .recap-hero-strip:hover .recap-hero-circle,
+            .recap-hero-strip:focus-visible .recap-hero-circle {
+                transform: scale(1.06);
+                background-color: #273449;
+                box-shadow: 0 0 0 7px rgba(232, 201, 122, 0.18);
+            }
+            .recap-hero-strip:hover .recap-hero-circle svg,
+            .recap-hero-strip:focus-visible .recap-hero-circle svg {
+                transform: translateX(1.5px);
+            }
+            .recap-hero-copy {
+                min-width: 0;
+            }
+            .recap-hero-kicker {
+                position: relative;
+                z-index: 2;
+                display: inline-flex;
+                align-items: center;
+                gap: 8px;
+                font-size: 10.5px;
+                font-weight: 700;
+                letter-spacing: 0.16em;
+                text-transform: uppercase;
+                color: #cbd5e1;
+                line-height: 1.2;
+            }
+            .recap-hero-kicker::before {
+                content: "";
+                display: inline-block;
+                width: 14px;
+                height: 1.5px;
+                background-color: #e8c97a;
+                flex-shrink: 0;
+            }
+            .recap-hero-heading {
+                display: block;
+                margin-top: 5px;
+            }
+            .recap-hero-title {
+                position: relative;
+                z-index: 2;
+                display: block;
+                font-size: clamp(1.22rem, 2.2vw, 1.55rem);
+                font-weight: 700;
+                letter-spacing: -0.025em;
+                color: #f8fafc;
+                line-height: 1.18;
+            }
+            /* Large architectural decorative numeral anchored behind the right zone */
+            .recap-hero-year {
+                position: absolute;
+                right: 132px;
+                top: 50%;
+                transform: translateY(-50%);
+                z-index: 1;
+                font-size: clamp(3.3rem, 6vw, 4.7rem);
+                font-weight: 800;
+                letter-spacing: -0.04em;
+                line-height: 0.9;
+                color: transparent;
+                -webkit-text-stroke: 1.2px rgba(232, 201, 122, 0.24);
+                font-variant-numeric: tabular-nums;
+                pointer-events: none;
+                user-select: none;
+                transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+                            -webkit-text-stroke-color 0.25s ease;
+            }
+            .recap-hero-strip:hover .recap-hero-year,
+            .recap-hero-strip:focus-visible .recap-hero-year {
+                transform: translateY(-50%) translateX(-6px);
+                -webkit-text-stroke-color: rgba(232, 201, 122, 0.38);
+            }
+            .recap-hero-arrow {
+                position: relative;
+                z-index: 2;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 7px;
+                padding: 10px 18px;
+                border-radius: 9999px;
+                background-color: #f8fafc;
+                color: #0f172a;
+                font-size: 13px;
+                font-weight: 600;
+                line-height: 1;
+                flex-shrink: 0;
+                white-space: nowrap;
+                transition: background-color 0.2s ease, transform 0.2s ease;
+            }
+            .recap-hero-arrow svg {
+                transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+            }
+            .recap-hero-strip:hover .recap-hero-arrow,
+            .recap-hero-strip:focus-visible .recap-hero-arrow {
+                background-color: #f5c95c;
+                color: #0f172a;
+            }
+            .recap-hero-strip:hover .recap-hero-arrow svg,
+            .recap-hero-strip:focus-visible .recap-hero-arrow svg {
+                transform: translateX(3px);
+            }
+            html.dark-style .recap-hero-strip,
+            [data-bs-theme="dark"] .recap-hero-strip {
+                background-color: #111827;
+                border-color: #334155;
+            }
+            html.dark-style .recap-hero-strip:hover,
+            [data-bs-theme="dark"] .recap-hero-strip:hover {
+                border-color: #475569;
+            }
+            @keyframes recapBannerIn {
+                from {
+                    opacity: 0;
+                    transform: translateY(8px);
+                }
+                to {
+                    opacity: 1;
+                    transform: translateY(0);
+                }
+            }
+            @media (max-width: 767.98px) {
+                .recap-hero-year {
+                    right: 112px;
+                    font-size: 3.1rem;
+                    -webkit-text-stroke-color: rgba(232, 201, 122, 0.18);
+                }
+            }
+            @media (max-width: 575.98px) {
+                .recap-hero-strip {
+                    padding: 15px 16px 15px 18px;
+                    gap: 12px;
+                    border-radius: 12px;
+                }
+                .recap-hero-left {
+                    gap: 12px;
+                }
+                .recap-hero-circle {
+                    width: 44px;
+                    height: 44px;
+                    box-shadow: 0 0 0 4px rgba(232, 201, 122, 0.12);
+                }
+                .recap-hero-circle svg {
+                    width: 17px;
+                    height: 17px;
+                }
+                .recap-hero-kicker {
+                    font-size: 9.5px;
+                    letter-spacing: 0.14em;
+                }
+                .recap-hero-title {
+                    font-size: 1.08rem;
+                }
+                .recap-hero-year {
+                    right: 10px;
+                    top: auto;
+                    bottom: -9px;
+                    transform: none;
+                    font-size: 2.85rem;
+                    -webkit-text-stroke-color: rgba(232, 201, 122, 0.16);
+                }
+                .recap-hero-strip:hover .recap-hero-year,
+                .recap-hero-strip:focus-visible .recap-hero-year {
+                    transform: translateX(-4px);
+                }
+                .recap-hero-arrow {
+                    width: 36px;
+                    height: 36px;
+                    padding: 0;
+                }
+                .recap-hero-arrow-label {
+                    display: none;
+                }
+            }
+            @media (prefers-reduced-motion: reduce) {
+                .recap-hero-strip,
+                .recap-hero-circle,
+                .recap-hero-circle svg,
+                .recap-hero-year,
+                .recap-hero-arrow,
+                .recap-hero-arrow svg {
+                    animation: none !important;
+                    transition: none !important;
+                }
+            }
+        </style>
+<a href="{{ route('siswa.recap-2026') }}" class="recap-hero-strip" aria-label="Buka WEBPKL Recap 2026">
+    <span class="recap-hero-left">
+        <span class="recap-hero-circle" aria-hidden="true">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="8 6 19 12 8 18 8 6" fill="currentColor"/>
+            </svg>
+        </span>
+        <span class="recap-hero-copy">
+            <span class="recap-hero-kicker">TATA RIKSA K-ONE</span>
+            <span class="recap-hero-heading">
+                <span class="recap-hero-title">Recap PKL 2026</span>
+                <span class="recap-hero-year" aria-hidden="true">2027</span>
+            </span>
+        </span>
+    </span>
+    <span class="recap-hero-arrow">
+        <span class="recap-hero-arrow-label">Putar</span>
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>
+        </svg>
+    </span>
+</a>
+@endif
+
+
     <div class="info-action-card mb-4">
 
         {{-- TOP: Nama Pembimbing --}}

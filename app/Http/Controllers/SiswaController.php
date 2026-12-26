@@ -130,6 +130,7 @@ class SiswaController extends Controller
     public function dataPribadi()
     {
         $siswa = User::where('role', 'siswa')
+            ->where('status', 'aktif')
             ->with(['dataPribadi', 'kelas', 'konke'])
             ->get();
 

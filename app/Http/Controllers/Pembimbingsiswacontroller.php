@@ -12,7 +12,9 @@ class PembimbingSiswaController extends Controller
     // Daftar semua pembimbing
     public function index(Request $request)
     {
-        $query = Guru::with('konke');
+        $query = Guru::with(['konke', 'siswas' => function ($q) {
+            $q->where('role', 'siswa')->where('status', 'aktif');
+        }]);
 
         // Jika ada input pencarian
         if ($request->filled('search')) {
@@ -21,7 +23,7 @@ class PembimbingSiswaController extends Controller
 
         $pembimbings = $query->paginate(6)->withQueryString();
 
-        $siswas = User::where('role', 'siswa')->get();
+        $siswas = User::where('role', 'siswa')->where('status', 'aktif')->get();
 
         return view('pembimbing_siswa.index', compact('pembimbings', 'siswas'));
     }
@@ -31,10 +33,13 @@ class PembimbingSiswaController extends Controller
     
     public function show($id)
     {
-        $pembimbing = Guru::with('siswas')->findOrFail($id);
+        $pembimbing = Guru::with(['siswas' => function ($q) {
+            $q->where('role', 'siswa')->where('status', 'aktif');
+        }])->findOrFail($id);
 
         // siswa yang belum punya pembimbing
         $siswas = User::where('role', 'siswa')
+            ->where('status', 'aktif')
             ->whereNull('pembimbing_id')
             ->get();
 
@@ -48,7 +53,9 @@ class PembimbingSiswaController extends Controller
         ]);
 
         // cek apakah siswa sudah punya pembimbing
-        $siswa = User::where('role', 'siswa')->findOrFail($request->siswa_id);
+        $siswa = User::where('role', 'siswa')
+            ->where('status', 'aktif')
+            ->findOrFail($request->siswa_id);
 
         if ($siswa->pembimbing_id) {
             return back()->with('error', 'Siswa ini sudah memiliki pembimbing.');

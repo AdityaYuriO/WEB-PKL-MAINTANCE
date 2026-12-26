@@ -24,6 +24,7 @@ public function index()
     }
 
     $siswas = $guru->siswas()
+        ->where('role', 'siswa')
         ->where('status', 'aktif')
         ->with(['kelas', 'idukaDiterima'])
         ->get();

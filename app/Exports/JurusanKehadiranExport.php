@@ -24,6 +24,7 @@ class JurusanKehadiranExport implements FromCollection, WithHeadings
                 DB::raw('COUNT(absensi.id) as total_hadir_today')
             )
             ->where('users.role', 'siswa')
+            ->where('users.status', 'aktif')
             ->groupBy('konkes.id', 'konkes.name_konke')
             ->get();
 

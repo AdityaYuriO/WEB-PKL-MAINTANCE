@@ -46,8 +46,13 @@ use App\Http\Controllers\ProkerController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RateHubRatingController;
 use App\Http\Controllers\AdminPasswordResetLinkController;
+use App\Http\Controllers\AlumniPrivacyCleanupController;
 use App\Http\Controllers\AnnouncementDisplayController;
 use App\Http\Controllers\AnnouncementManagementController;
+use App\Http\Controllers\LegalDocumentManagementController;
+use App\Http\Controllers\LegalDocumentPublicController;
+use App\Http\Controllers\StudentRecap2026Controller;
+use App\Http\Controllers\AdminRecap2026AiController;
 use App\Http\Controllers\ForgotPasswordController;
 use App\Http\Controllers\HubinStudentRegistrationLinkController;
 use App\Http\Controllers\PublicStudentRegistrationController;
@@ -97,6 +102,20 @@ Route::get('/PKL SMKN 1 Kawali', function () {
         ->pluck('total', 'role');
 
     $pklMapData = app(\App\Services\LandingPklMapService::class)->getActiveDistribution();
+    $galleryItems = app(\App\Services\GalleryPklService::class)->getLandingFeed();
+
+    // Periksa tanggal aktivasi animasi Tahun Baru berdasarkan waktu WIB saat halaman dibuka
+    $newYearTimezone = (string) config('new_year.timezone', 'Asia/Jakarta');
+    $newYearStartRaw = trim((string) config('new_year.start_at_wib', '2027-01-01 00:00:00'));
+    $showNewYear2027 = false;
+    try {
+        if ($newYearStartRaw !== '') {
+            $newYearStartAt = Carbon::parse($newYearStartRaw, $newYearTimezone);
+            $showNewYear2027 = Carbon::now($newYearTimezone)->greaterThanOrEqualTo($newYearStartAt);
+        }
+    } catch (\Throwable $e) {
+        $showNewYear2027 = false;
+    }
 
     return view('landing.landing', [
         'totalSiswaAktif' => (int) $landingCounts->get('siswa', 0),
@@ -104,6 +123,8 @@ Route::get('/PKL SMKN 1 Kawali', function () {
         'pklMapLocations' => $pklMapData['locations'],
         'pklMapTotalLokasi' => $pklMapData['total_lokasi'],
         'pklMapTotalSiswa' => $pklMapData['total_siswa_terpetakan'],
+        'galleryItems' => $galleryItems,
+        'showNewYear2027' => $showNewYear2027,
     ]);
 });
 
@@ -164,6 +185,36 @@ Route::get('/reset-password/link/{token}', [AdminPasswordResetLinkController::cl
 Route::post('/reset-password/link', [AdminPasswordResetLinkController::class, 'update'])
     ->middleware('throttle:15,1,adm_pwd_reset_submit')
     ->name('password.admin-reset.update');
+
+// Halaman publik dokumen legal (tanpa wajib login)
+Route::get('/ketentuan-layanan', [LegalDocumentPublicController::class, 'terms'])
+    ->name('legal.terms');
+Route::get('/kebijakan-privasi', [LegalDocumentPublicController::class, 'privacy'])
+    ->name('legal.privacy');
+
+// Halaman publik Sejarah Tata Riksa K-One (tanpa wajib login; TIDAK membuat route /sejarah)
+Route::get('/5374R4H/sejarah', [\App\Http\Controllers\SejarahPublicController::class, 'show'])
+    ->name('sejarah.public');
+Route::get('/5374R4H/sejarah/media/{filename}', [\App\Http\Controllers\SejarahPublicController::class, 'media'])
+    ->where('filename', '[A-Za-z0-9][A-Za-z0-9_\-]{0,120}\.(jpg|jpeg|png|webp)')
+    ->name('sejarah.media');
+Route::get('/sitemap.xml', [\App\Http\Controllers\SejarahPublicController::class, 'sitemap'])
+    ->name('sitemap.xml');
+
+// Gallery PKL publik: titik masuk tombol kirim & penyaji media aman
+Route::prefix('galeri-pkl')->name('gallery.')->group(function () {
+    Route::get('/kirim', [\App\Http\Controllers\GalleryPublicController::class, 'submitEntry'])
+        ->name('submit.entry');
+    Route::get('/media/album/{album}/cover', [\App\Http\Controllers\GalleryPublicController::class, 'albumCover'])
+        ->whereNumber('album')
+        ->name('media.album-cover');
+    Route::get('/media/album-foto/{photo}', [\App\Http\Controllers\GalleryPublicController::class, 'albumPhoto'])
+        ->whereNumber('photo')
+        ->name('media.album-photo');
+    Route::get('/media/kiriman/{submission}', [\App\Http\Controllers\GalleryPublicController::class, 'submissionPhoto'])
+        ->whereNumber('submission')
+        ->name('media.submission');
+});
 
 // Pendaftaran akun siswa mandiri melalui Link Pendaftaran Hubin (tanpa wajib login)
 Route::prefix('daftar-siswa')
@@ -363,6 +414,38 @@ Route::middleware(['auth', 'hakakses:siswa'])->group(function () {
         ->middleware('throttle:60,1,help_student_page')
         ->whereNumber('id')
         ->name('help-center.tickets.detail');
+
+    // WEBPKL Recap 2026 (khusus role siswa aktif — hanya menampilkan data milik sendiri)
+    Route::get('/recap-2026', [StudentRecap2026Controller::class, 'show'])
+        ->middleware('throttle:60,1,recap_2026')
+        ->name('siswa.recap-2026');
+    Route::get('/recap-2026/status', [StudentRecap2026Controller::class, 'status'])
+        ->middleware('throttle:60,1,recap_2026_status')
+        ->name('siswa.recap-2026.status');
+    Route::get('/recap-2026/foto/{journalId}', [StudentRecap2026Controller::class, 'photo'])
+        ->whereNumber('journalId')
+        ->middleware('throttle:120,1,recap_2026_photo')
+        ->name('siswa.recap-2026.photo');
+
+    // Pengajuan & status Gallery PKL milik siswa aktif sendiri
+    Route::prefix('siswa/gallery-pkl')->name('siswa.gallery.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\StudentGalleryController::class, 'index'])
+            ->name('index');
+        Route::post('/', [\App\Http\Controllers\StudentGalleryController::class, 'store'])
+            ->middleware('throttle:15,1,siswa_gallery_write')
+            ->name('store');
+        Route::get('/{submission}/edit', [\App\Http\Controllers\StudentGalleryController::class, 'edit'])
+            ->whereNumber('submission')
+            ->name('edit');
+        Route::put('/{submission}', [\App\Http\Controllers\StudentGalleryController::class, 'update'])
+            ->whereNumber('submission')
+            ->middleware('throttle:20,1,siswa_gallery_write')
+            ->name('update');
+        Route::delete('/{submission}', [\App\Http\Controllers\StudentGalleryController::class, 'destroy'])
+            ->whereNumber('submission')
+            ->middleware('throttle:20,1,siswa_gallery_write')
+            ->name('destroy');
+    });
 });
 
 // Proxy pengiriman rating widget RateHub (session siswa WebPKL -> server-to-server RateHub)
@@ -589,6 +672,51 @@ Route::middleware(['auth', 'hakakses:hubin'])->group(function () {
                 ->whereNumber('announcement')
                 ->middleware('throttle:30,1,ann_write')
                 ->name('destroy');
+        });
+
+    // Penghapusan Data Pribadi Alumni (khusus role hubin)
+    Route::prefix('hubin/penghapusan-data-alumni')
+        ->name('hubin.alumni-privacy.')
+        ->group(function () {
+            Route::get('/', [AlumniPrivacyCleanupController::class, 'index'])
+                ->name('index');
+            Route::post('/hapus-massal', [AlumniPrivacyCleanupController::class, 'startBulk'])
+                ->middleware('throttle:10,1,alumni_privacy_write')
+                ->name('start-bulk');
+            Route::post('/{userId}/hapus', [AlumniPrivacyCleanupController::class, 'startSingle'])
+                ->whereNumber('userId')
+                ->middleware('throttle:30,1,alumni_privacy_write')
+                ->name('start-single');
+            Route::get('/batch/{batchId}', [AlumniPrivacyCleanupController::class, 'batchStatus'])
+                ->whereNumber('batchId')
+                ->name('batch-status');
+            Route::post('/batch/{batchId}/proses-chunk', [AlumniPrivacyCleanupController::class, 'processNextChunk'])
+                ->whereNumber('batchId')
+                ->middleware('throttle:600,1,alumni_privacy_chunk')
+                ->name('process-chunk');
+            Route::post('/batch/{batchId}/lanjutkan-gagal', [AlumniPrivacyCleanupController::class, 'retryFailed'])
+                ->whereNumber('batchId')
+                ->middleware('throttle:10,1,alumni_privacy_write')
+                ->name('retry-failed');
+        });
+
+    // Pengelolaan Dokumen Legal (khusus role hubin)
+    Route::prefix('hubin/dokumen-legal')
+        ->name('hubin.legal-documents.')
+        ->group(function () {
+            Route::get('/', [LegalDocumentManagementController::class, 'index'])
+                ->name('index');
+            Route::get('/{slug}/edit', [LegalDocumentManagementController::class, 'edit'])
+                ->whereIn('slug', ['ketentuan-layanan', 'kebijakan-privasi'])
+                ->name('edit');
+            Route::post('/{slug}/preview', [LegalDocumentManagementController::class, 'preview'])
+                ->whereIn('slug', ['ketentuan-layanan', 'kebijakan-privasi'])
+                ->middleware('throttle:60,1,legal_doc_preview')
+                ->name('preview');
+            Route::put('/{slug}', [LegalDocumentManagementController::class, 'update'])
+                ->whereIn('slug', ['ketentuan-layanan', 'kebijakan-privasi'])
+                ->middleware('throttle:20,1,legal_doc_write')
+                ->name('update');
         });
 
 
@@ -1150,6 +1278,30 @@ Route::middleware(['auth', 'hakakses:administrator'])->group(function () {
             ->middleware('throttle:20,1,adm_users_reset_link')
             ->name('users.reset-link');
 
+        // Penghapusan Data Pribadi Alumni (khusus role administrator)
+        Route::prefix('penghapusan-data-alumni')->name('alumni-privacy.')->group(function () {
+            Route::get('/', [AlumniPrivacyCleanupController::class, 'index'])
+                ->name('index');
+            Route::post('/hapus-massal', [AlumniPrivacyCleanupController::class, 'startBulk'])
+                ->middleware('throttle:10,1,alumni_privacy_write')
+                ->name('start-bulk');
+            Route::post('/{userId}/hapus', [AlumniPrivacyCleanupController::class, 'startSingle'])
+                ->whereNumber('userId')
+                ->middleware('throttle:30,1,alumni_privacy_write')
+                ->name('start-single');
+            Route::get('/batch/{batchId}', [AlumniPrivacyCleanupController::class, 'batchStatus'])
+                ->whereNumber('batchId')
+                ->name('batch-status');
+            Route::post('/batch/{batchId}/proses-chunk', [AlumniPrivacyCleanupController::class, 'processNextChunk'])
+                ->whereNumber('batchId')
+                ->middleware('throttle:600,1,alumni_privacy_chunk')
+                ->name('process-chunk');
+            Route::post('/batch/{batchId}/lanjutkan-gagal', [AlumniPrivacyCleanupController::class, 'retryFailed'])
+                ->whereNumber('batchId')
+                ->middleware('throttle:10,1,alumni_privacy_write')
+                ->name('retry-failed');
+        });
+
         // Pusat Pengumuman (khusus role administrator)
         Route::prefix('pengumuman')->name('announcements.')->group(function () {
             Route::get('/', [AnnouncementManagementController::class, 'index'])
@@ -1174,6 +1326,150 @@ Route::middleware(['auth', 'hakakses:administrator'])->group(function () {
                 ->whereNumber('announcement')
                 ->middleware('throttle:30,1,ann_write')
                 ->name('destroy');
+        });
+
+        // Pengelolaan Dokumen Legal (khusus role administrator)
+        Route::prefix('dokumen-legal')->name('legal-documents.')->group(function () {
+            Route::get('/', [LegalDocumentManagementController::class, 'index'])
+                ->name('index');
+            Route::get('/{slug}/edit', [LegalDocumentManagementController::class, 'edit'])
+                ->whereIn('slug', ['ketentuan-layanan', 'kebijakan-privasi'])
+                ->name('edit');
+            Route::post('/{slug}/preview', [LegalDocumentManagementController::class, 'preview'])
+                ->whereIn('slug', ['ketentuan-layanan', 'kebijakan-privasi'])
+                ->middleware('throttle:60,1,legal_doc_preview')
+                ->name('preview');
+            Route::put('/{slug}', [LegalDocumentManagementController::class, 'update'])
+                ->whereIn('slug', ['ketentuan-layanan', 'kebijakan-privasi'])
+                ->middleware('throttle:20,1,legal_doc_write')
+                ->name('update');
+        });
+
+        // Monitoring & Regenerasi AI Recap 2026 (khusus role administrator)
+        Route::prefix('recap-2026-ai')->name('recap-ai.')->group(function () {
+            Route::get('/', [AdminRecap2026AiController::class, 'index'])
+                ->name('index');
+            Route::post('/{userId}/regenerasi', [AdminRecap2026AiController::class, 'regenerate'])
+                ->whereNumber('userId')
+                ->middleware('throttle:20,1,adm_recap_ai_regen')
+                ->name('regenerate');
+        });
+
+        // Manajemen Sejarah Tata Riksa K-One (khusus role administrator)
+        Route::prefix('manajemen-sejarah')->name('sejarah.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\AdminSejarahController::class, 'index'])
+                ->name('index');
+            Route::get('/tambah', [\App\Http\Controllers\AdminSejarahController::class, 'create'])
+                ->name('create');
+            Route::post('/', [\App\Http\Controllers\AdminSejarahController::class, 'store'])
+                ->middleware('throttle:30,1,adm_sejarah_write')
+                ->name('store');
+            Route::get('/preview', [\App\Http\Controllers\AdminSejarahController::class, 'preview'])
+                ->name('preview');
+            Route::post('/pengaturan', [\App\Http\Controllers\AdminSejarahController::class, 'updateSettings'])
+                ->middleware('throttle:20,1,adm_sejarah_write')
+                ->name('settings.update');
+            Route::post('/urutkan', [\App\Http\Controllers\AdminSejarahController::class, 'reorder'])
+                ->middleware('throttle:60,1,adm_sejarah_write')
+                ->name('reorder');
+            Route::post('/media/upload', [\App\Http\Controllers\AdminSejarahController::class, 'uploadMedia'])
+                ->middleware('throttle:40,1,adm_sejarah_media')
+                ->name('media.upload');
+            Route::get('/{entry}/edit', [\App\Http\Controllers\AdminSejarahController::class, 'edit'])
+                ->whereNumber('entry')
+                ->name('edit');
+            Route::put('/{entry}', [\App\Http\Controllers\AdminSejarahController::class, 'update'])
+                ->whereNumber('entry')
+                ->middleware('throttle:30,1,adm_sejarah_write')
+                ->name('update');
+            Route::delete('/{entry}', [\App\Http\Controllers\AdminSejarahController::class, 'destroy'])
+                ->whereNumber('entry')
+                ->middleware('throttle:30,1,adm_sejarah_write')
+                ->name('destroy');
+            Route::patch('/{entry}/status', [\App\Http\Controllers\AdminSejarahController::class, 'toggleStatus'])
+                ->whereNumber('entry')
+                ->middleware('throttle:40,1,adm_sejarah_write')
+                ->name('toggle-status');
+            Route::patch('/{entry}/pindah', [\App\Http\Controllers\AdminSejarahController::class, 'move'])
+                ->whereNumber('entry')
+                ->middleware('throttle:60,1,adm_sejarah_write')
+                ->name('move');
+            Route::delete('/{entry}/media', [\App\Http\Controllers\AdminSejarahController::class, 'deleteMedia'])
+                ->whereNumber('entry')
+                ->middleware('throttle:40,1,adm_sejarah_media')
+                ->name('media.delete');
+        });
+
+        // Moderasi Gallery PKL & Manajemen Album Kegiatan Resmi (khusus role administrator)
+        Route::prefix('moderasi-gallery')->name('gallery.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\AdminGalleryController::class, 'index'])
+                ->name('index');
+
+            // Moderasi pengajuan siswa
+            Route::post('/pengajuan/{submission}/setujui', [\App\Http\Controllers\AdminGalleryController::class, 'approveSubmission'])
+                ->whereNumber('submission')
+                ->middleware('throttle:60,1,adm_gallery_mod')
+                ->name('submissions.approve');
+            Route::post('/pengajuan/{submission}/tolak', [\App\Http\Controllers\AdminGalleryController::class, 'rejectSubmission'])
+                ->whereNumber('submission')
+                ->middleware('throttle:60,1,adm_gallery_mod')
+                ->name('submissions.reject');
+            Route::get('/pengajuan/{submission}/edit', [\App\Http\Controllers\AdminGalleryController::class, 'editSubmission'])
+                ->whereNumber('submission')
+                ->name('submissions.edit');
+            Route::put('/pengajuan/{submission}', [\App\Http\Controllers\AdminGalleryController::class, 'updateSubmission'])
+                ->whereNumber('submission')
+                ->middleware('throttle:40,1,adm_gallery_mod')
+                ->name('submissions.update');
+            Route::delete('/pengajuan/{submission}', [\App\Http\Controllers\AdminGalleryController::class, 'destroySubmission'])
+                ->whereNumber('submission')
+                ->middleware('throttle:40,1,adm_gallery_mod')
+                ->name('submissions.destroy');
+
+            // Pengelolaan Album Kegiatan Resmi
+            Route::get('/album/tambah', [\App\Http\Controllers\AdminGalleryController::class, 'createAlbum'])
+                ->name('albums.create');
+            Route::post('/album', [\App\Http\Controllers\AdminGalleryController::class, 'storeAlbum'])
+                ->middleware('throttle:30,1,adm_gallery_album')
+                ->name('albums.store');
+            Route::get('/album/{album}/edit', [\App\Http\Controllers\AdminGalleryController::class, 'editAlbum'])
+                ->whereNumber('album')
+                ->name('albums.edit');
+            Route::put('/album/{album}', [\App\Http\Controllers\AdminGalleryController::class, 'updateAlbum'])
+                ->whereNumber('album')
+                ->middleware('throttle:30,1,adm_gallery_album')
+                ->name('albums.update');
+            Route::delete('/album/{album}', [\App\Http\Controllers\AdminGalleryController::class, 'destroyAlbum'])
+                ->whereNumber('album')
+                ->middleware('throttle:30,1,adm_gallery_album')
+                ->name('albums.destroy');
+            Route::patch('/album/{album}/status', [\App\Http\Controllers\AdminGalleryController::class, 'updateAlbumStatus'])
+                ->whereNumber('album')
+                ->middleware('throttle:40,1,adm_gallery_album')
+                ->name('albums.status');
+            Route::patch('/album/{album}/pindah', [\App\Http\Controllers\AdminGalleryController::class, 'moveAlbum'])
+                ->whereNumber('album')
+                ->middleware('throttle:60,1,adm_gallery_album')
+                ->name('albums.move');
+            Route::post('/album/{album}/foto', [\App\Http\Controllers\AdminGalleryController::class, 'storeAlbumPhotos'])
+                ->whereNumber('album')
+                ->middleware('throttle:30,1,adm_gallery_album')
+                ->name('albums.photos.store');
+            Route::patch('/album/{album}/foto/{photo}', [\App\Http\Controllers\AdminGalleryController::class, 'updateAlbumPhoto'])
+                ->whereNumber('album')
+                ->whereNumber('photo')
+                ->middleware('throttle:60,1,adm_gallery_album')
+                ->name('albums.photos.update');
+            Route::patch('/album/{album}/foto/{photo}/pindah', [\App\Http\Controllers\AdminGalleryController::class, 'moveAlbumPhoto'])
+                ->whereNumber('album')
+                ->whereNumber('photo')
+                ->middleware('throttle:60,1,adm_gallery_album')
+                ->name('albums.photos.move');
+            Route::delete('/album/{album}/foto/{photo}', [\App\Http\Controllers\AdminGalleryController::class, 'destroyAlbumPhoto'])
+                ->whereNumber('album')
+                ->whereNumber('photo')
+                ->middleware('throttle:40,1,adm_gallery_album')
+                ->name('albums.photos.destroy');
         });
     });
 });
@@ -1276,7 +1572,7 @@ Route::middleware(['auth', 'hakakses:hubin,kepsek,kaprog,guru'])->group(function
 
 //api data siswa, diterima,ditolak,
 Route::get('/api/chart-data', function () {
-    $total = \App\Models\User::where('role', 'siswa')->count();
+    $total = \App\Models\User::where('role', 'siswa')->where('status', 'aktif')->count();
     $diterima = \App\Models\PengajuanPkl::where('status', 'diterima')->count();
     $ditolak = \App\Models\PengajuanPkl::where('status', 'ditolak')->count();
 

@@ -46,27 +46,40 @@ class KonfirAbsenSiswaController extends Controller
                 $absensiHariIni = Absensi::with(['user', 'iduka'])
                     ->where('iduka_id', $user->iduka_id)
                     ->whereDate('tanggal', Carbon::today())
+                    ->whereHas('user', function ($q) {
+                        $q->where('role', 'siswa')->where('status', 'aktif');
+                    })
                     ->get();
 
                 $absensiPending = AbsensiPending::with(['user', 'iduka'])
                     ->where('iduka_id', $user->iduka_id)
                     ->where('status_konfirmasi', 'pending')
+                    ->whereHas('user', function ($q) {
+                        $q->where('role', 'siswa')->where('status', 'aktif');
+                    })
                     ->latest()
                     ->get();
 
                 $izinPending = IzinPending::with(['user', 'iduka'])
                     ->where('iduka_id', $user->iduka_id)
                     ->where('status_konfirmasi', 'pending')
+                    ->whereHas('user', function ($q) {
+                        $q->where('role', 'siswa')->where('status', 'aktif');
+                    })
                     ->latest()
                     ->get();
 
                 $dinasPending = DinasPending::with(['user', 'iduka'])
                     ->where('iduka_id', $user->iduka_id)
                     ->where('status_konfirmasi', 'pending')
+                    ->whereHas('user', function ($q) {
+                        $q->where('role', 'siswa')->where('status', 'aktif');
+                    })
                     ->latest()
                     ->get();
 
                 $siswaList = User::where('role', 'siswa')
+                    ->where('status', 'aktif')
                     ->where('iduka_id', $user->iduka_id)
                     ->orderBy('name')
                     ->get();
@@ -85,6 +98,7 @@ class KonfirAbsenSiswaController extends Controller
 
                 // PERBAIKAN: Ambil siswa yang memiliki pembimbing_id sama dengan ID guru di tabel gurus
                 $siswaIds = User::where('role', 'siswa')
+                    ->where('status', 'aktif')
                     ->where('pembimbing_id', $guru->id)
                     ->pluck('id')
                     ->toArray();
@@ -116,6 +130,7 @@ class KonfirAbsenSiswaController extends Controller
                     ->get();
 
                 $siswaList = User::where('role', 'siswa')
+                    ->where('status', 'aktif')
                     ->where('pembimbing_id', $guru->id)
                     ->orderBy('name')
                     ->get();
@@ -181,6 +196,7 @@ class KonfirAbsenSiswaController extends Controller
 
                 // Ambil siswa yang pembimbing_id-nya sama dengan id guru kaprog
                 $siswaIds = User::where('role', 'siswa')
+                    ->where('status', 'aktif')
                     ->where('pembimbing_id', $guru->id)
                     ->pluck('id')
                     ->toArray();
@@ -218,6 +234,7 @@ class KonfirAbsenSiswaController extends Controller
                         ->get();
 
                     $siswaList = User::where('role', 'siswa')
+                        ->where('status', 'aktif')
                         ->where('pembimbing_id', $guru->id)
                         ->orderBy('name')
                         ->get();
@@ -1073,7 +1090,7 @@ class KonfirAbsenSiswaController extends Controller
         $bulanIni = Carbon::now()->startOfMonth();
         $bulanSekarang = Carbon::now()->endOfMonth();
 
-        $query = User::where('role', 'siswa');
+        $query = User::where('role', 'siswa')->where('status', 'aktif');
 
         if ($user->role === 'iduka') {
             $query->where('iduka_id', $user->iduka_id);
@@ -1092,7 +1109,10 @@ class KonfirAbsenSiswaController extends Controller
 
         $totalSiswa = $query->count();
 
-        $absensiQuery = Absensi::whereBetween('tanggal', [$bulanIni, $bulanSekarang]);
+        $absensiQuery = Absensi::whereBetween('tanggal', [$bulanIni, $bulanSekarang])
+            ->whereHas('user', function ($q) {
+                $q->where('role', 'siswa')->where('status', 'aktif');
+            });
 
         if ($user->role === 'iduka') {
             $absensiQuery->where('iduka_id', $user->iduka_id);
@@ -1375,7 +1395,10 @@ class KonfirAbsenSiswaController extends Controller
             $today = Carbon::today();
 
             $query = Absensi::with(['user', 'iduka'])
-                ->whereDate('tanggal', $today);
+                ->whereDate('tanggal', $today)
+                ->whereHas('user', function ($q) {
+                    $q->where('role', 'siswa')->where('status', 'aktif');
+                });
 
             if ($user->role === 'iduka') {
                 $query->where('iduka_id', $user->iduka_id);
@@ -1419,7 +1442,10 @@ class KonfirAbsenSiswaController extends Controller
             $user = Auth::user();
 
             $query = AbsensiPending::with(['user', 'iduka'])
-                ->where('status_konfirmasi', 'pending');
+                ->where('status_konfirmasi', 'pending')
+                ->whereHas('user', function ($q) {
+                    $q->where('role', 'siswa')->where('status', 'aktif');
+                });
 
             if ($user->role === 'iduka') {
                 $query->where('iduka_id', $user->iduka_id);
@@ -1459,7 +1485,10 @@ class KonfirAbsenSiswaController extends Controller
             $user = Auth::user();
 
             $query = IzinPending::with(['user', 'iduka'])
-                ->where('status_konfirmasi', 'pending');
+                ->where('status_konfirmasi', 'pending')
+                ->whereHas('user', function ($q) {
+                    $q->where('role', 'siswa')->where('status', 'aktif');
+                });
 
             if ($user->role === 'iduka') {
                 $query->where('iduka_id', $user->iduka_id);
@@ -1505,7 +1534,10 @@ class KonfirAbsenSiswaController extends Controller
             $tanggalSampai = $request->tanggal_sampai;
             $filterSiswa = $request->filter_siswa_riwayat;
 
-            $query = Absensi::with(['user', 'iduka']);
+            $query = Absensi::with(['user', 'iduka'])
+                ->whereHas('user', function ($q) {
+                    $q->where('role', 'siswa')->where('status', 'aktif');
+                });
 
             if ($user->role === 'iduka') {
                 $query->where('iduka_id', $user->iduka_id);
@@ -1557,7 +1589,10 @@ class KonfirAbsenSiswaController extends Controller
             $tanggalSampai = $request->tanggal_sampai;
             $filterSiswa = $request->siswa_id;
 
-            $query = Absensi::with(['user', 'iduka']);
+            $query = Absensi::with(['user', 'iduka'])
+                ->whereHas('user', function ($q) {
+                    $q->where('role', 'siswa')->where('status', 'aktif');
+                });
 
             if ($user->role === 'iduka') {
                 $query->where('iduka_id', $user->iduka_id);
@@ -1661,6 +1696,7 @@ class KonfirAbsenSiswaController extends Controller
             if ($guru) {
                 // check if guru mentors any student in that iduka
                 $has = User::where('role', 'siswa')
+                    ->where('status', 'aktif')
                     ->where('iduka_id', $request->iduka_id)
                     ->where('pembimbing_id', $guru->id)
                     ->exists();
@@ -1709,6 +1745,7 @@ class KonfirAbsenSiswaController extends Controller
                 $guru = Guru::where('user_id', $user->id)->first();
                 if ($guru) {
                     $has = User::where('role', 'siswa')
+                        ->where('status', 'aktif')
                         ->where('iduka_id', $holiday->iduka_id)
                         ->where('pembimbing_id', $guru->id)
                         ->exists();

@@ -182,6 +182,12 @@ class LaporanAbsenController extends Controller
         // Filter berdasarkan role
         $role = $user->role ?? '';
 
+        if (in_array($role, ['hubin', 'kepsek', 'guru', 'pembimbing', 'akprog'])) {
+            $query->whereHas('user', function ($q) {
+                $q->where('role', 'siswa')->where('status', 'aktif');
+            });
+        }
+
         if ($role === 'hubin') {
             // Hubin: Lihat semua siswa - no filter
         } elseif (in_array($role, ['guru', 'pembimbing'])) {

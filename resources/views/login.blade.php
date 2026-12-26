@@ -359,6 +359,49 @@
             margin-top: 8px;
         }
 
+        /* Sejajarkan tombol Masuk & Masuk dengan Biometrik hanya saat passkey sudah terdaftar */
+        .action-group:has(> #btn-login-biometric:not([style*="display:none"]):not([style*="display: none"])) {
+            flex-direction: row;
+            flex-wrap: wrap;
+            align-items: stretch;
+            gap: 10px;
+        }
+        .action-group:has(> #btn-login-biometric:not([style*="display:none"]):not([style*="display: none"])) .btn-login {
+            width: auto;
+            flex: 0.9 1 auto;
+            min-width: max-content;
+            height: 46px;
+            padding: 0 18px;
+            border-radius: 9999px;
+            font-size: 13.5px;
+            line-height: 1;
+            white-space: nowrap;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+        }
+        .action-group:has(> #btn-login-biometric:not([style*="display:none"]):not([style*="display: none"])) #btn-login-biometric {
+            width: auto;
+            flex: 1.5 1 auto;
+            min-width: max-content;
+            height: 46px;
+            padding: 0 16px;
+            border-radius: 9999px;
+            font-size: 13px;
+            font-weight: 500;
+            line-height: 1;
+            white-space: nowrap;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+        }
+        .action-group:has(> #btn-login-biometric:not([style*="display:none"]):not([style*="display: none"])) #btn-login-biometric i {
+            font-size: 15px;
+            flex-shrink: 0;
+        }
+
         .btn-login {
             width: 100%;
             height: 46px;
@@ -719,6 +762,27 @@
             }
         }
 
+        @media (max-width: 480px) {
+            .action-group:has(> #btn-login-biometric:not([style*="display:none"]):not([style*="display: none"])) {
+                gap: 8px;
+            }
+            .action-group:has(> #btn-login-biometric:not([style*="display:none"]):not([style*="display: none"])) .btn-login {
+                flex: 1 1 auto;
+                padding: 0 14px;
+                font-size: 12.5px;
+                gap: 6px;
+            }
+            .action-group:has(> #btn-login-biometric:not([style*="display:none"]):not([style*="display: none"])) #btn-login-biometric {
+                flex: 1.4 1 auto;
+                padding: 0 12px;
+                font-size: 12px;
+                gap: 6px;
+            }
+            .action-group:has(> #btn-login-biometric:not([style*="display:none"]):not([style*="display: none"])) #btn-login-biometric i {
+                font-size: 14px;
+            }
+        }
+
         @media (prefers-reduced-motion: reduce) {
             .bio-intro-coach,
             .bio-intro-coach.is-visible,
@@ -885,12 +949,11 @@
                 <div class="action-group">
                     <button id="login-btn" class="btn-login" type="submit">
                         <span>Masuk</span>
-                        <i class="fas fa-arrow-right"></i>
                     </button>
 
                     <button type="button" id="btn-login-biometric" class="btn-biometric" style="display:none;">
                         <i class="fas fa-fingerprint" aria-hidden="true"></i>
-                        <span>Masuk dengan biometric</span>
+                        <span>Masuk dengan Biometrik</span>
                     </button>
 
                     <a href="{{ route('webauthn.activate.intent') }}" id="btn-activate-biometric" class="btn-biometric" style="display:none;">

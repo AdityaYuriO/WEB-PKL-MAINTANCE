@@ -31,7 +31,7 @@ class RekapAbsensiController extends Controller
 
         $jurusanQuery = \App\Models\Konke::query();
         $kelasQuery   = \App\Models\Kelas::query();
-        $siswaQuery   = \App\Models\User::where('role', 'siswa');
+        $siswaQuery   = \App\Models\User::where('role', 'siswa')->where('status', 'aktif');
 
         if (in_array($role, ['hubin', 'kepsek'])) {
             // akses semua
@@ -42,10 +42,14 @@ class RekapAbsensiController extends Controller
         } elseif ($role === 'guru') {
             if ($guruId) {
                 $jurusanQuery->whereHas('kelas.siswa', function ($q) use ($guruId) {
-                    $q->where('pembimbing_id', $guruId);
+                    $q->where('role', 'siswa')
+                      ->where('status', 'aktif')
+                      ->where('pembimbing_id', $guruId);
                 });
                 $kelasQuery->whereHas('siswa', function ($q) use ($guruId) {
-                    $q->where('pembimbing_id', $guruId);
+                    $q->where('role', 'siswa')
+                      ->where('status', 'aktif')
+                      ->where('pembimbing_id', $guruId);
                 });
                 $siswaQuery->where('pembimbing_id', $guruId);
             } else {
@@ -104,10 +108,13 @@ class RekapAbsensiController extends Controller
         }
 
         // === 2. QUERY DATA ABSENSI ===
-        $query = Absensi::with(['user.dataPribadi', 'user.kelas', 'iduka']);
+        $query = Absensi::with(['user.dataPribadi', 'user.kelas', 'iduka'])
+            ->whereHas('user', function ($q) {
+                $q->where('role', 'siswa')->where('status', 'aktif');
+            });
 
         // Filter Role - untuk menentukan student query
-        $studentQuery = \App\Models\User::where('role', 'siswa');
+        $studentQuery = \App\Models\User::where('role', 'siswa')->where('status', 'aktif');
 
         if (in_array($role, ['hubin', 'kepsek'])) {
             // akses semua siswa

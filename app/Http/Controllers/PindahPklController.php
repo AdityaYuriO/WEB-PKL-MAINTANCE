@@ -75,6 +75,8 @@ class PindahPklController extends Controller
                 'users.kelas_id',
                 'idukas.nama as nama_iduka'
             )
+            ->where('users.role', 'siswa')
+            ->where('users.status', 'aktif')
             ->where('pindah_pkl.status', 'menunggu')
             ->where('pindah_pkl.konke_id', $kaprog->konke_id)
             ->get();
@@ -210,6 +212,8 @@ class PindahPklController extends Controller
                 'users.kelas_id',
                 'idukas.nama as nama_iduka'
             )
+            ->where('users.role', 'siswa')
+            ->where('users.status', 'aktif')
             ->where('pindah_pkl.iduka_id', $iduka->id)
             ->whereIn('pindah_pkl.status', ['siap_kirim', 'menunggu_konfirmasi_iduka'])
             ->orderByDesc('pindah_pkl.created_at')

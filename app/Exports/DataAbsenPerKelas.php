@@ -40,6 +40,7 @@ class DataAbsenPerKelas implements FromCollection, WithHeadings, WithEvents, Sho
     {
         // gather students constrained by provided filters and role (guruId)
         $userQuery = User::where('role', 'siswa')
+            ->where('status', 'aktif')
             ->when($this->konkeId, function ($q) {
                 $q->where('konke_id', $this->konkeId);
             })

@@ -82,7 +82,10 @@ public function index(Request $request)
         $kelas = Kelas::all();
         $konke = Konke::all();
         $siswa = User::all();
-        $siswa = User::where('kelas_id', $id)->get(); // Sesuaikan dengan struktur tabelmu
+        $siswa = User::where('kelas_id', $id)
+            ->where('role', 'siswa')
+            ->where('status', 'aktif')
+            ->get(); // Sesuaikan dengan struktur tabelmu
         return view('siswa.datasiswa.showSiswa', compact('kelas', 'siswa', 'konke'));
     }
 

@@ -19,6 +19,7 @@ class PendampingController extends Controller
 
     public function dataSiswaPendamping(){
         $siswa = User::where('role', 'siswa')
+                ->where('status', 'aktif')
                 ->with(['kelas', 'konke'])
                 ->orderBy('created_at', 'desc') // Urutkan berdasarkan created_at descending
                 ->paginate(10);

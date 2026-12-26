@@ -23,6 +23,7 @@ class KepsekController extends Controller
 
     public function dataSiswaKepsek(){
         $siswa = User::where('role', 'siswa')
+                ->where('status', 'aktif')
                 ->with(['kelas', 'konke'])
                 ->orderBy('created_at', 'desc') // Urutkan berdasarkan created_at descending
                 ->paginate(10);

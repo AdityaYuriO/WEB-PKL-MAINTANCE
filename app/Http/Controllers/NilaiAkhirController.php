@@ -81,7 +81,9 @@ class NilaiAkhirController extends Controller
 
         } elseif ($role === 'kaprog' || $role === 'guru') {
             $guru   = $user->guru;
-            $siswas = $guru ? $guru->siswas : collect();
+            $siswas = $guru
+                ? $guru->siswas()->where('role', 'siswa')->where('status', 'aktif')->get()
+                : collect();
 
         } elseif ($role === 'iduka') {
             $iduka  = $user->iduka;

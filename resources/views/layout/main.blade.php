@@ -1095,6 +1095,20 @@ Request::routeIs('nilai-akhir.*')
                             </a>
                         </li>
 
+                        <li class="menu-item {{ Request::routeIs('hubin.alumni-privacy.*') ? 'active' : '' }}">
+                            <a href="{{ route('hubin.alumni-privacy.index') }}" class="menu-link">
+                                <i class="menu-icon tf-icons bx bx-shield-x"></i>
+                                <div data-i18n="Basic">Data Pribadi Alumni</div>
+                            </a>
+                        </li>
+
+                        <li class="menu-item {{ Request::routeIs('hubin.legal-documents.*') ? 'active' : '' }}">
+                            <a href="{{ route('hubin.legal-documents.index') }}" class="menu-link">
+                                <i class="menu-icon tf-icons bx bx-file"></i>
+                                <div data-i18n="Basic">Dokumen Legal</div>
+                            </a>
+                        </li>
+
                         <li class="menu-item {{ Request::routeIs('hubin.iduka.daftar') ? 'active' : '' }}">
                             <a href="{{ route('hubin.iduka.daftar') }}" class="menu-link">
                                 <i class="menu-icon tf-icons bx bx-building"></i>
@@ -1237,6 +1251,36 @@ Request::routeIs('nilai-akhir.*')
                             <a href="{{ route('administrator.announcements.index') }}" class="menu-link">
                                 <i class="menu-icon tf-icons bx bx-broadcast"></i>
                                 <div data-i18n="Basic">Pusat Pengumuman</div>
+                            </a>
+                        </li>
+                        <li class="menu-item {{ Request::routeIs('administrator.alumni-privacy.*') ? 'active' : '' }}">
+                            <a href="{{ route('administrator.alumni-privacy.index') }}" class="menu-link">
+                                <i class="menu-icon tf-icons bx bx-shield-x"></i>
+                                <div data-i18n="Basic">Data Pribadi Alumni</div>
+                            </a>
+                        </li>
+                        <li class="menu-item {{ Request::routeIs('administrator.legal-documents.*') ? 'active' : '' }}">
+                            <a href="{{ route('administrator.legal-documents.index') }}" class="menu-link">
+                                <i class="menu-icon tf-icons bx bx-file"></i>
+                                <div data-i18n="Basic">Dokumen Legal</div>
+                            </a>
+                        </li>
+                        <li class="menu-item {{ Request::routeIs('administrator.recap-ai.*') ? 'active' : '' }}">
+                            <a href="{{ route('administrator.recap-ai.index') }}" class="menu-link">
+                                <i class="menu-icon tf-icons bx bx-sparkles"></i>
+                                <div data-i18n="Basic">Recap 2026 AI</div>
+                            </a>
+                        </li>
+                        <li class="menu-item {{ Request::routeIs('administrator.sejarah.*') ? 'active' : '' }}">
+                            <a href="{{ route('administrator.sejarah.index') }}" class="menu-link">
+                                <i class="menu-icon tf-icons bx bx-book-open"></i>
+                                <div data-i18n="Basic">Manajemen Sejarah</div>
+                            </a>
+                        </li>
+                        <li class="menu-item {{ Request::routeIs('administrator.gallery.*') ? 'active' : '' }}">
+                            <a href="{{ route('administrator.gallery.index') }}" class="menu-link">
+                                <i class="menu-icon tf-icons bx bx-images"></i>
+                                <div data-i18n="Basic">Moderasi Gallery PKL</div>
                             </a>
                         </li>
                     @endif

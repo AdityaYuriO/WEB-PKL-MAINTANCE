@@ -1,2 +1,5 @@
 User-agent: *
-Disallow:
+Allow: /
+Allow: /5374R4H/sejarah
+Disallow: /administrator/
+Sitemap: https://pkl.smkn1kawali.sch.id/sitemap.xml

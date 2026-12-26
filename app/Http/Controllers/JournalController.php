@@ -413,6 +413,7 @@ class JournalController extends Controller
 
         // Ambil semua siswa dengan pagination
         $siswaQuery = User::where('role', 'siswa')
+            ->where('status', 'aktif')
             ->whereNotIn('id', $siswaSudahIsi) // Filter langsung di query
             ->with(['iduka', 'kelas']); // Eager loading kelas
 
@@ -449,7 +450,7 @@ class JournalController extends Controller
         $message = $request->message;
 
         // Ambil siswa yang akan dikirimi pengingat
-        $siswaQuery = User::where('role', 'siswa');
+        $siswaQuery = User::where('role', 'siswa')->where('status', 'aktif');
 
         if ($siswaId) {
             // Jika hanya satu siswa

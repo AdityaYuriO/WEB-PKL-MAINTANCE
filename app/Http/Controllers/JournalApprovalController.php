@@ -83,6 +83,9 @@ class JournalApprovalController extends Controller
                     ->where('iduka_id', $iduka->id)
                     ->where('validasi_iduka', 'belum')
                     ->where('status', '!=', 'rejected')
+                    ->whereHas('user', function ($q) {
+                        $q->where('role', 'siswa')->where('status', 'aktif');
+                    })
                     ->where(function ($q) {
                         // Jika pembimbing sudah menyetujui, jurnal tidak perlu ditampilkan lagi
                         $q->where('validasi_pembimbing', '!=', 'sudah')
@@ -105,6 +108,9 @@ class JournalApprovalController extends Controller
                     ->where('pembimbing_id', $pembimbing->id)
                     ->where('validasi_pembimbing', 'belum')
                     ->where('status', '!=', 'rejected')
+                    ->whereHas('user', function ($q) {
+                        $q->where('role', 'siswa')->where('status', 'aktif');
+                    })
                     ->where(function ($q) {
                         // Jika IDUKA sudah menyetujui, jurnal tidak perlu ditampilkan lagi
                         $q->where('validasi_iduka', '!=', 'sudah')

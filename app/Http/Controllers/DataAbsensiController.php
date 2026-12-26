@@ -21,25 +21,38 @@ class DataAbsensiController extends Controller
     {
         // Hitung total siswa PKL (siswa dengan role siswa dan memiliki iduka_id)
         $totalSiswaPKL = User::where('role', 'siswa')
+            ->where('status', 'aktif')
             ->whereNotNull('iduka_id')
             ->count();
 
         // Kehadiran hari ini (sudah dikonfirmasi)
         $hadirHariIni = Absensi::whereDate('tanggal', Carbon::today())
+            ->whereHas('user', function ($q) {
+                $q->where('role', 'siswa')->where('status', 'aktif');
+            })
             ->distinct('user_id')
             ->count('user_id');
 
         // Siswa yang sudah absensi tapi masih pending (belum dikonfirmasi)
         // Termasuk absensi biasa, izin, dan dinas yang masih pending
         $belumDikonfirmasi = AbsensiPending::whereDate('tanggal', Carbon::today())
+            ->whereHas('user', function ($q) {
+                $q->where('role', 'siswa')->where('status', 'aktif');
+            })
             ->distinct('user_id')
             ->count('user_id') +
             IzinPending::whereDate('tanggal', Carbon::today())
                 ->where('status_konfirmasi', 'pending')
+                ->whereHas('user', function ($q) {
+                    $q->where('role', 'siswa')->where('status', 'aktif');
+                })
                 ->distinct('user_id')
                 ->count('user_id') +
             DinasPending::whereDate('tanggal', Carbon::today())
                 ->where('status_konfirmasi', 'pending')
+                ->whereHas('user', function ($q) {
+                    $q->where('role', 'siswa')->where('status', 'aktif');
+                })
                 ->distinct('user_id')
                 ->count('user_id');
 
@@ -56,6 +69,9 @@ class DataAbsensiController extends Controller
             $tanggal = Carbon::today()->subDays($i)->toDateString();
 
             $hadir = Absensi::whereDate('tanggal', $tanggal)
+                ->whereHas('user', function ($q) {
+                    $q->where('role', 'siswa')->where('status', 'aktif');
+                })
                 ->distinct('user_id')
                 ->count('user_id');
 
@@ -119,6 +135,8 @@ class DataAbsensiController extends Controller
         $top5Siswa = DB::table('absensi')
             ->join('users', 'absensi.user_id', '=', 'users.id')
             ->leftJoin('idukas', 'users.iduka_id', '=', 'idukas.id')
+            ->where('users.role', 'siswa')
+            ->where('users.status', 'aktif')
             ->select(
                 'users.id as user_id',
                 'users.name',
@@ -153,6 +171,9 @@ class DataAbsensiController extends Controller
         if ($filter === 'today') {
             $tanggal = Carbon::today()->toDateString();
             $hadir = Absensi::whereDate('tanggal', $tanggal)
+                ->whereHas('user', function ($q) {
+                    $q->where('role', 'siswa')->where('status', 'aktif');
+                })
                 ->distinct('user_id')
                 ->count('user_id');
 
@@ -164,6 +185,9 @@ class DataAbsensiController extends Controller
                 $tanggal = Carbon::today()->subDays($i)->toDateString();
 
                 $hadir = Absensi::whereDate('tanggal', $tanggal)
+                    ->whereHas('user', function ($q) {
+                        $q->where('role', 'siswa')->where('status', 'aktif');
+                    })
                     ->distinct('user_id')
                     ->count('user_id');
 
@@ -185,6 +209,7 @@ class DataAbsensiController extends Controller
             ->join('konkes', 'users.konke_id', '=', 'konkes.id')
             ->select('konkes.name_konke as jurusan', DB::raw('COUNT(users.id) as total'))
             ->where('users.role', 'siswa')
+            ->where('users.status', 'aktif')
             ->groupBy('konkes.name_konke')
             ->get();
 
@@ -212,6 +237,7 @@ class DataAbsensiController extends Controller
                 DB::raw('COUNT(DISTINCT absensi.user_id) as total_hadir_today') // Perbaikan di sini
             )
             ->where('users.role', 'siswa')
+            ->where('users.status', 'aktif')
             ->groupBy('konkes.id', 'konkes.name_konke')
             ->get();
 
@@ -244,6 +270,8 @@ class DataAbsensiController extends Controller
                 ->join('users as u', 'ap.user_id', '=', 'u.id')
                 ->leftJoin('idukas as i', 'u.iduka_id', '=', 'i.id')
                 ->leftJoin('gurus as g', 'u.pembimbing_id', '=', 'g.id')
+                ->where('u.role', 'siswa')
+                ->where('u.status', 'aktif')
                 ->whereDate('ap.tanggal', Carbon::today())
                 ->where('ap.status_konfirmasi', 'pending')
                 ->select(
@@ -265,6 +293,8 @@ class DataAbsensiController extends Controller
                 ->join('users as u', 'ip.user_id', '=', 'u.id')
                 ->leftJoin('idukas as i', 'u.iduka_id', '=', 'i.id')
                 ->leftJoin('gurus as g', 'u.pembimbing_id', '=', 'g.id')
+                ->where('u.role', 'siswa')
+                ->where('u.status', 'aktif')
                 ->whereDate('ip.tanggal', Carbon::today())
                 ->where('ip.status_konfirmasi', 'pending')
                 ->select(
@@ -286,6 +316,8 @@ class DataAbsensiController extends Controller
                 ->join('users as u', 'dp.user_id', '=', 'u.id')
                 ->leftJoin('idukas as i', 'u.iduka_id', '=', 'i.id')
                 ->leftJoin('gurus as g', 'u.pembimbing_id', '=', 'g.id')
+                ->where('u.role', 'siswa')
+                ->where('u.status', 'aktif')
                 ->whereDate('dp.tanggal', Carbon::today())
                 ->where('dp.status_konfirmasi', 'pending')
                 ->select(
@@ -334,6 +366,7 @@ class DataAbsensiController extends Controller
 
             // Ambil semua siswa PKL
             $allSiswa = User::where('role', 'siswa')
+                ->where('status', 'aktif')
                 ->whereNotNull('iduka_id')
                 ->get();
 
@@ -405,6 +438,8 @@ class DataAbsensiController extends Controller
                 ->join('users as u', 'ap.user_id', '=', 'u.id')
                 ->join('gurus as g', 'u.pembimbing_id', '=', 'g.id')
                 ->leftJoin('users as guru_user', 'g.user_id', '=', 'guru_user.id')
+                ->where('u.role', 'siswa')
+                ->where('u.status', 'aktif')
                 ->whereDate('ap.tanggal', Carbon::today())
                 ->where('ap.status_konfirmasi', 'pending')
                 ->select(
@@ -422,6 +457,8 @@ class DataAbsensiController extends Controller
                 ->join('users as u', 'ip.user_id', '=', 'u.id')
                 ->join('gurus as g', 'u.pembimbing_id', '=', 'g.id')
                 ->leftJoin('users as guru_user', 'g.user_id', '=', 'guru_user.id')
+                ->where('u.role', 'siswa')
+                ->where('u.status', 'aktif')
                 ->whereDate('ip.tanggal', Carbon::today())
                 ->where('ip.status_konfirmasi', 'pending')
                 ->select(
@@ -439,6 +476,8 @@ class DataAbsensiController extends Controller
                 ->join('users as u', 'dp.user_id', '=', 'u.id')
                 ->join('gurus as g', 'u.pembimbing_id', '=', 'g.id')
                 ->leftJoin('users as guru_user', 'g.user_id', '=', 'guru_user.id')
+                ->where('u.role', 'siswa')
+                ->where('u.status', 'aktif')
                 ->whereDate('dp.tanggal', Carbon::today())
                 ->where('dp.status_konfirmasi', 'pending')
                 ->select(

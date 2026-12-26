@@ -13,6 +13,7 @@ class SiswaExport implements FromCollection, WithHeadings, WithMapping
     {
         return User::with(['kelas', 'konke'])
             ->where('role', 'siswa')
+            ->where('status', 'aktif')
             ->get();
     }
 

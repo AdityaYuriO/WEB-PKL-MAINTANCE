@@ -15,7 +15,9 @@ class LaporanIduka extends Controller
      */
     public function index(Request $request)
     {
-        $query = Iduka::with(['siswa.kelas']);
+        $query = Iduka::with(['siswa' => function ($q) {
+            $q->where('role', 'siswa')->where('status', 'aktif');
+        }, 'siswa.kelas']);
 
         // Filter nama IDUKA
         if ($request->filled('nama_iduka')) {
@@ -42,7 +44,9 @@ class LaporanIduka extends Controller
      */
     public function showSiswa($id)
     {
-        $iduka = Iduka::with(['siswa.kelas'])->findOrFail($id);
+        $iduka = Iduka::with(['siswa' => function ($q) {
+            $q->where('role', 'siswa')->where('status', 'aktif');
+        }, 'siswa.kelas'])->findOrFail($id);
         return view('laporan_iduka.siswa', compact('iduka'));
     }
 
@@ -52,7 +56,7 @@ class LaporanIduka extends Controller
     public function exportExcel($id)
     {
         $iduka = Iduka::with(['siswa' => function ($query) {
-                $query->where('status', 'aktif'); // Filter siswa yang statusnya aktif
+                $query->where('role', 'siswa')->where('status', 'aktif'); // Filter siswa yang statusnya aktif
             }, 'siswa.kelas'])
             ->findOrFail($id);
         return Excel::download(

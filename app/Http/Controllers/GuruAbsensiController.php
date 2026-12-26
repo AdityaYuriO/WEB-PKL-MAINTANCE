@@ -16,6 +16,7 @@ class GuruAbsensiController extends Controller
         $guru = Auth::user();
         $siswaIds = User::where('pembimbing_id', $guru->id)
                       ->where('role', 'siswa')
+                      ->where('status', 'aktif')
                       ->pluck('id');
 
         $absensiPending = AbsensiPending::whereIn('user_id', $siswaIds)

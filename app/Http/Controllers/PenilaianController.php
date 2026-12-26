@@ -21,7 +21,9 @@ class PenilaianController extends Controller
             $allSiswa = User::where('role', 'siswa')->where('status', 'aktif')->get();
         } elseif ($role === 'kaprog' || $role === 'guru') {
             $guru     = $user->guru;
-            $allSiswa = $guru ? $guru->siswas : collect();
+            $allSiswa = $guru
+                ? $guru->siswas()->where('role', 'siswa')->where('status', 'aktif')->get()
+                : collect();
         } elseif ($role === 'iduka') {
             $iduka    = $user->iduka;
             $allSiswa = $iduka

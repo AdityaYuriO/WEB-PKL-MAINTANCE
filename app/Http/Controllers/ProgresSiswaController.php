@@ -60,6 +60,7 @@ class ProgresSiswaController extends Controller
             })
             ->leftJoin('idukas as i', 'p.iduka_id', '=', 'i.id')
             ->where('u.role', 'siswa')
+            ->where('u.status', 'aktif')
             ->orderByDesc('u.id');
 
         // ?? filter jika ada

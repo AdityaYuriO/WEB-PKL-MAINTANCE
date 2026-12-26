@@ -122,6 +122,23 @@
             </a>
         </li>
 
+        <li class="menu-item {{ Request::routeIs('siswa.recap-2026*') ? 'active' : '' }}">
+            <a href="{{ route('siswa.recap-2026') }}"
+               class="siswa-nav-link"
+               data-tooltip="Recap 2026"
+               aria-label="Recap 2026">
+                <span class="siswa-nav-icon" aria-hidden="true">
+                    {{-- Lucide play-circle --}}
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
+                         fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"/>
+                        <polygon points="10 8 16 12 10 16 10 8"/>
+                    </svg>
+                </span>
+                <span class="siswa-nav-label">Recap 2026</span>
+            </a>
+        </li>
+
         {{-- Kategori: Dukungan --}}
         <li class="siswa-nav-group is-spaced" aria-hidden="true">
             <span class="siswa-nav-group-text">Dukungan</span>

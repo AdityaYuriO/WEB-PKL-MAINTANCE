@@ -41,6 +41,9 @@ class KaprogController extends Controller
         $usulanIdukas = UsulanIduka::with(['user.dataPribadi.kelas'])
             ->whereIn('status', ['proses', 'menunggu'])
             ->where('konke_id', $kaprog->konke_id)
+            ->whereHas('user', function ($q) {
+                $q->where('role', 'siswa')->where('status', 'aktif');
+            })
             ->paginate(10);  // Gunakan paginate
 
         $groupedIduka = $usulanIdukas->groupBy('email');
@@ -49,6 +52,9 @@ class KaprogController extends Controller
         $pengajuanUsulanSemua = PengajuanUsulan::with('iduka')
             ->whereIn('status', ['proses', 'menunggu'])
             ->where('konke_id', $kaprog->konke_id)
+            ->whereHas('user', function ($q) {
+                $q->where('role', 'siswa')->where('status', 'aktif');
+            })
             ->get()
             ->groupBy('iduka_id');
 
@@ -56,6 +62,9 @@ class KaprogController extends Controller
         $pengajuanUsulans = PengajuanUsulan::with(['user.dataPribadi.kelas', 'iduka'])
             ->whereIn('status', ['proses', 'menunggu'])
             ->where('konke_id', $kaprog->konke_id)
+            ->whereHas('user', function ($q) {
+                $q->where('role', 'siswa')->where('status', 'aktif');
+            })
             ->paginate(10);
 
         return view('kaprog.review.reviewusulan', compact('usulanIdukas', 'pengajuanUsulans', 'groupedIduka', 'pengajuanUsulanSemua'));
@@ -312,6 +321,9 @@ class KaprogController extends Controller
         $iduka = Iduka::findOrFail($iduka_id);
         $pengajuans = PengajuanUsulan::where('iduka_id', $iduka_id)
             ->where('status', 'proses') // hanya yang masih dalam proses
+            ->whereHas('user', function ($q) {
+                $q->where('role', 'siswa')->where('status', 'aktif');
+            })
             ->with(['user.dataPribadi.kelas']) // eager load user, data pribadi, dan kelas
             ->get();
 
@@ -385,7 +397,9 @@ class KaprogController extends Controller
         $pengajuanUsulans = CetakUsulan::with(['dataPribadi.kelas', 'user', 'iduka'])
             ->whereIn('dikirim', ['belum', 'menunggu'])
             ->whereHas('user', function ($query) use ($userKonkeId) {
-                $query->where('konke_id', $userKonkeId);
+                $query->where('konke_id', $userKonkeId)
+                    ->where('role', 'siswa')
+                    ->where('status', 'aktif');
             })
             ->orderBy('created_at', 'desc')
             ->paginate(10);
@@ -404,7 +418,9 @@ class KaprogController extends Controller
             ->where('iduka_id', $iduka_id)
             ->whereIn('dikirim', ['belum', 'menunggu'])
             ->whereHas('user', function ($query) use ($userKonkeId) {
-                $query->where('konke_id', $userKonkeId);
+                $query->where('konke_id', $userKonkeId)
+                    ->where('role', 'siswa')
+                    ->where('status', 'aktif');
             })
             ->get();
 
@@ -420,6 +436,9 @@ class KaprogController extends Controller
         $pengajuanUsulans = PengajuanUsulan::with(['dataPribadi.kelas'])
             ->where('iduka_id', $iduka_id)
             ->whereIn('status', ['proses', 'menunggu'])
+            ->whereHas('user', function ($q) {
+                $q->where('role', 'siswa')->where('status', 'aktif');
+            })
             ->get();
 
         return view('kaprog.review.detailusulan', compact('pengajuanUsulans'));
@@ -481,7 +500,8 @@ class KaprogController extends Controller
                     ->where('status', 'diterima')
                     // Tambahkan filter ini untuk menyaring siswa yang statusnya aktif
                     ->whereHas('siswa', function ($query) {
-                        $query->where('status', 'aktif');
+                        $query->where('role', 'siswa')
+                            ->where('status', 'aktif');
                     })
                     ->orderBy('updated_at', 'desc')
                     ->get()
@@ -591,6 +611,7 @@ class KaprogController extends Controller
         $q->where('konke_id', $konkeId);
     })
         ->where('role', 'siswa')
+        ->where('status', 'aktif')
         ->count();
 
     // Ambil semua ID siswa di jurusan kaprog
@@ -598,6 +619,7 @@ class KaprogController extends Controller
         $q->where('konke_id', $konkeId);
     })
         ->where('role', 'siswa')
+        ->where('status', 'aktif')
         ->pluck('id')
         ->toArray();
 
@@ -646,6 +668,8 @@ class KaprogController extends Controller
     $idsSiswaPending = DB::table('absensi_pending as ap')
         ->join('users as u', 'ap.user_id', '=', 'u.id')
         ->join('kelas as k', 'u.kelas_id', '=', 'k.id')
+        ->where('u.role', 'siswa')
+        ->where('u.status', 'aktif')
         ->whereDate('ap.tanggal', $today)
         ->where('ap.status_konfirmasi', 'pending')
         ->where('k.konke_id', $konkeId)
@@ -655,6 +679,8 @@ class KaprogController extends Controller
     $idsSiswaIzin = DB::table('izin_pending as ip')
         ->join('users as u', 'ip.user_id', '=', 'u.id')
         ->join('kelas as k', 'u.kelas_id', '=', 'k.id')
+        ->where('u.role', 'siswa')
+        ->where('u.status', 'aktif')
         ->whereDate('ip.tanggal', $today)
         ->where('ip.status_konfirmasi', 'pending')
         ->where('k.konke_id', $konkeId)
@@ -664,6 +690,8 @@ class KaprogController extends Controller
     $idsSiswaDinas = DB::table('dinas_pending as dp')
         ->join('users as u', 'dp.user_id', '=', 'u.id')
         ->join('kelas as k', 'u.kelas_id', '=', 'k.id')
+        ->where('u.role', 'siswa')
+        ->where('u.status', 'aktif')
         ->whereDate('dp.tanggal', $today)
         ->where('dp.status_konfirmasi', 'pending')
         ->where('k.konke_id', $konkeId)
@@ -681,12 +709,12 @@ class KaprogController extends Controller
     // Ambil semua kelas dari jurusan kaprog
     $kelasList = Kelas::with([
         'siswa' => function ($q) {
-            $q->where('role', 'siswa');
+            $q->where('role', 'siswa')->where('status', 'aktif');
         }
     ])
         ->withCount([
             'siswa' => function ($q) {
-                $q->where('role', 'siswa');
+                $q->where('role', 'siswa')->where('status', 'aktif');
             }
         ])
         ->where('konke_id', $konkeId)
@@ -921,6 +949,7 @@ class KaprogController extends Controller
                 DB::raw('COUNT(absensi.id) as total_hadir_today')
             )
             ->where('users.role', 'siswa')
+            ->where('users.status', 'aktif')
             ->where('konkes.id', $konkeId)
             ->groupBy('konkes.id', 'konkes.name_konke')
             ->get();
@@ -982,6 +1011,8 @@ class KaprogController extends Controller
                 ->leftJoin('idukas as i', 'u.iduka_id', '=', 'i.id')
                 ->leftJoin('gurus as g', 'u.pembimbing_id', '=', 'g.id')
                 ->join('kelas as k', 'u.kelas_id', '=', 'k.id')
+                ->where('u.role', 'siswa')
+                ->where('u.status', 'aktif')
                 ->whereDate('ap.tanggal', Carbon::today())
                 ->where('ap.status_konfirmasi', 'pending')
                 ->where('k.konke_id', $konkeId)
@@ -1005,6 +1036,8 @@ class KaprogController extends Controller
                 ->leftJoin('idukas as i', 'u.iduka_id', '=', 'i.id')
                 ->leftJoin('gurus as g', 'u.pembimbing_id', '=', 'g.id')
                 ->join('kelas as k', 'u.kelas_id', '=', 'k.id')
+                ->where('u.role', 'siswa')
+                ->where('u.status', 'aktif')
                 ->whereDate('ip.tanggal', Carbon::today())
                 ->where('ip.status_konfirmasi', 'pending')
                 ->where('k.konke_id', $konkeId)
@@ -1028,6 +1061,8 @@ class KaprogController extends Controller
                 ->leftJoin('idukas as i', 'u.iduka_id', '=', 'i.id')
                 ->leftJoin('gurus as g', 'u.pembimbing_id', '=', 'g.id')
                 ->join('kelas as k', 'u.kelas_id', '=', 'k.id')
+                ->where('u.role', 'siswa')
+                ->where('u.status', 'aktif')
                 ->whereDate('dp.tanggal', Carbon::today())
                 ->where('dp.status_konfirmasi', 'pending')
                 ->where('k.konke_id', $konkeId)
@@ -1083,6 +1118,7 @@ class KaprogController extends Controller
             $q->where('konke_id', $konkeId);
         })
             ->where('role', 'siswa')
+            ->where('status', 'aktif')
             ->pluck('id')
             ->toArray();
 
@@ -1117,7 +1153,8 @@ class KaprogController extends Controller
         \Log::info('Total ID siswa yang sudah aktivitas: ' . count($activeUserIds));
 
         // Query utama: ambil siswa yang tidak ada di daftar user_id yang sudah aktivitas
-        $siswaBelumAbsen = User::where('role', 'siswa')
+        $siswaBelumAbsen = User::where('users.role', 'siswa')
+            ->where('users.status', 'aktif')
             ->whereIn('users.id', $allSiswaIds) // PERBAIKAN: Tambahkan prefix tabel
             ->whereNotIn('users.id', $activeUserIds) // PERBAIKAN: Tambahkan prefix tabel
             ->leftJoin('idukas', 'users.iduka_id', '=', 'idukas.id')

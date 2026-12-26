@@ -16,6 +16,7 @@ class CetakUsulanExport implements FromCollection, WithHeadings
             ->leftJoin('kelas', 'data_pribadis.kelas_id', '=', 'kelas.id')
             ->join('users', 'cetak_usulans.siswa_id', '=', 'users.id')
             ->where('cetak_usulans.status', 'sudah')
+            ->where('users.role', 'siswa')
             ->where('users.status', 'aktif')
             ->orderBy('kelas.name_kelas', 'asc')
             ->orderBy('data_pribadis.name', 'asc')

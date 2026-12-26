@@ -17,7 +17,9 @@ class SuratPengantarPklController extends Controller
      */
     public function index(Request $request)
     {
-        $query = Iduka::query();
+        $query = Iduka::with(['siswa' => function ($q) {
+            $q->where('role', 'siswa')->where('status', 'aktif');
+        }]);
 
         // Pencarian berdasarkan nama atau alamat
         if ($request->filled('search')) {
@@ -71,7 +73,7 @@ class SuratPengantarPklController extends Controller
         try {
             // Ambil semua IDUKA yang punya siswa
             $idukas = Iduka::whereHas('siswa', function ($query) {
-                $query->where('role', 'siswa');
+                $query->where('role', 'siswa')->where('status', 'aktif');
             })->pluck('id')->toArray();
 
             if (empty($idukas)) {
@@ -110,6 +112,7 @@ class SuratPengantarPklController extends Controller
                     $siswa = User::select('id', 'name', 'nip', 'kelas_id', 'iduka_id')
                         ->with(['kelas:id,kelas,name_kelas,konke_id', 'kelas.konke:id,name_konke'])
                         ->where('role', 'siswa')
+                        ->where('status', 'aktif')
                         ->where('iduka_id', $idukaId)
                         ->get();
 

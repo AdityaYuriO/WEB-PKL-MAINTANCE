@@ -18,7 +18,7 @@ class DaftarCetakController extends Controller
         ])
         ->where('status', 'sudah')
         ->whereHas('user', function ($query) {
-            $query->where('status', 'aktif');
+            $query->where('role', 'siswa')->where('status', 'aktif');
         })
         ->get()
         ->sortBy(function ($item) {
